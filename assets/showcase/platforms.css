@@ -1,0 +1,7 @@
+[data-framer-name="Available"]:has(storentez-platforms),
+[data-framer-name="CTA Buttons"]:has(storentez-platforms){flex-wrap:wrap!important;row-gap:8px!important}
+@media(max-width:500px){
+  [data-framer-name="Available"]:has(storentez-platforms),
+  [data-framer-name="CTA Buttons"]:has(storentez-platforms){column-gap:6px!important;max-width:100%}
+}
+storentez-projects{display:block;width:100%}
