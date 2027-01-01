@@ -55,6 +55,10 @@ def serve_asset(name):
         conditional=True
     )
 
+@app.route("/favicon.ico")
+def storentez_favicon():
+    return send_file(ROOT / "assets" / "brand" / "favicon.ico", mimetype="image/x-icon", conditional=True)
+
 @app.route("/_mirror/status")
 def status():
     manifest = ROOT / "manifest.json"
