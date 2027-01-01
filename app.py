@@ -149,6 +149,18 @@ def serve_asset(name):
         return send_file(target, conditional=True, max_age=3600)
     return public_file(target, max_age=3600)
 
+@app.get("/_fast-assets/<name>")
+def fast_asset(name):
+    import re
+    if not re.fullmatch(r"[a-f0-9]{32}\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?)", name):
+        abort(404)
+    target = ROOT / "fast-public" / name
+    if not target.is_file():
+        abort(404)
+    response = public_file(target, max_age=31536000)
+    response.cache_control.immutable = True
+    return response
+
 @app.route("/favicon.ico")
 def storentez_favicon():
     return send_file(ROOT / "assets" / "brand" / "favicon.ico", mimetype="image/x-icon", conditional=True)
@@ -166,6 +178,10 @@ def status():
 @app.route("/", defaults={"path": ""})
 @app.route("/<path:path>")
 def serve_page(path):
+    if not path.strip("/") and request.args.get("classic") != "1":
+        optimized = ROOT / "fast-home.html"
+        if optimized.is_file():
+            return public_file(optimized, mimetype="text/html", max_age=0)
 
     try:
         target = page_path(path)
