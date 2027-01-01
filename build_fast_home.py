@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Comment
 from blog_pages import _reveal, _absolute_links, render_blog
-from site_motion import collect_loops, attach_loops, attach_motion_script, remove_error_navigation
+from site_motion import collect_loops, attach_loops, attach_motion_script, remove_error_navigation, attach_integration_veins
 from mirror import ROOT, SITE, CDN, asset_path, download_asset
 
 PUBLIC = ROOT / "fast-public"
@@ -148,6 +148,8 @@ def build(warm=False, route="/", output=None, shared=None):
         remove_error_navigation(soup, runtime=runtime)
     if not runtime:
         attach_loops(soup, captured_loops)
+        if route == '/':
+            attach_integration_veins(soup)
         if not is_blog:
             attach_motion_script(soup)
     hero = soup.select_one('[data-framer-name="Hero Section"]') or soup.select_one("section")
