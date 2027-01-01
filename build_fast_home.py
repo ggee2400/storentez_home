@@ -1,8 +1,4 @@
-"""Build a fast static home from the captured, branded markup.
-
-Do not mutate the original capture. Other routes retain their existing runtime.
-Only explicitly published image/font files are copied into the Apache asset tree.
-"""
+"""Build optimized public pages from the branded capture without modifying the originals."""
 import hashlib
 import argparse
 import base64
@@ -18,11 +14,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Comment
-from blog_pages import _reveal, _absolute_links
+from blog_pages import _reveal, _absolute_links, render_blog
 from mirror import ROOT, SITE, CDN, asset_path, download_asset
 
 PUBLIC = ROOT / "fast-public"
 OUTPUT = ROOT / "fast-home.html"
+PAGES = ROOT / "fast-pages"
 ASSET = re.compile(r"""(?:/_assets/)[^<>"'\x60\s\\(),;]+""")
 EXT = {".png",".jpg",".jpeg",".webp",".avif",".gif",".svg",".ico",".woff",".woff2"}
 BRAND = {"wXnyZRIxNTskCYfZxaUW8sl0bo":"header.svg","eDQ7HIqAK4kdYZ3DQ5CyZeQqhV0":"footer.svg","k1nDp5coKhmkbZjPAmSKhLZETA":"emblem.svg","qFI9mNVjll1GethbbZE3aHfnMYY":"favicon.png","f3BE62cPHjDKlnX96Ec1fPR4o0":"apple-touch-icon.png"}
@@ -90,49 +87,58 @@ def warm_home(soup):
     with ThreadPoolExecutor(max_workers=8) as pool:
         print("Homepage assets recovered:", sum(pool.map(fetch, urls[:120])), flush=True)
 
-def build(warm=False):
-    soup = BeautifulSoup((SITE / "index.html").read_text(encoding="utf-8"), "html.parser")
-    for script in list(soup.find_all("script")):
-        if script.get("id") == "storentez-cta-v2" or script.get("type") == "application/ld+json":
-            continue
-        if script.get("src") == "/_assets/showcase/projects.mjs":
-            continue
-        script.decompose()
-    for link in list(soup.find_all("link")):
-        if "modulepreload" in link.get("rel", []):
-            link.decompose()
-    main = soup.select_one("#main")
-    if main:
-        main.attrs.pop("data-framer-hydrate-v2", None)
-    for tag in soup.select("[data-framer-appear-id]"):
-        tag.attrs.pop("data-framer-appear-id", None)
-    for comment in soup.find_all(string=lambda s: isinstance(s, Comment)):
-        comment.extract()
-    _reveal(soup)
-    _absolute_links(soup, "/")
-    # The native ticker replaces these old client logos.
-    for section in soup.select('[data-framer-name="Client Section"]'):
-        section.clear()
-    header = soup.select_one('[data-framer-name="Navigation Close - Phone"]')
-    if header:
-        toggle = header.select_one('[data-framer-name="Icon"]')
-        if toggle:
-            toggle["role"] = "button"
-            toggle["aria-label"] = "Open navigation"
-            toggle["aria-expanded"] = "false"
-            toggle["aria-controls"] = "stz-fast-menu"
-            menu = soup.new_tag("nav", id="stz-fast-menu", attrs={"class":"stz-fast-menu","aria-label":"Mobile navigation"})
-            for href, label in [("/", "Home"),("/about","About"),("/blog","Blog"),("/changelog","Updates"),("/power-ups","Solutions"),("/contact","Get a quote")]:
-                anchor = soup.new_tag("a", href=href)
-                anchor.string = label
-                menu.append(anchor)
-            soup.body.append(menu)
-    style = soup.new_tag("style")
-    style.string = STYLE
-    soup.head.append(style)
-    script = soup.new_tag("script", type="module", src="/_assets/showcase/fast-home.mjs")
-    soup.body.append(script)
-    hero = soup.select_one('[data-framer-name="Hero Section"]')
+def build(warm=False, route="/", output=None, shared=None):
+    source = SITE / route.strip("/") / "index.html"
+    output = output or OUTPUT
+    is_blog = route == "/blog" or route.startswith("/blog/")
+    runtime = route == "/power-ups"
+    raw = render_blog(source, route, SITE / "blog") if is_blog else source.read_text(encoding="utf-8")
+    soup = BeautifulSoup(raw, "html.parser")
+    if not runtime and not is_blog:
+        for script in list(soup.find_all("script")):
+            if script.get("id") == "storentez-cta-v2" or script.get("type") == "application/ld+json":
+                continue
+            if script.get("src") == "/_assets/showcase/projects.mjs":
+                continue
+            script.decompose()
+        for link in list(soup.find_all("link")):
+            if "modulepreload" in link.get("rel", []):
+                link.decompose()
+        main = soup.select_one("#main")
+        if main:
+            main.attrs.pop("data-framer-hydrate-v2", None)
+        for tag in soup.select("[data-framer-appear-id]"):
+            tag.attrs.pop("data-framer-appear-id", None)
+        for comment in soup.find_all(string=lambda s: isinstance(s, Comment)):
+            comment.extract()
+        _reveal(soup)
+        _absolute_links(soup, route)
+        # The native ticker replaces these old client logos.
+        if route == "/":
+            for section in soup.select('[data-framer-name="Client Section"]'):
+                section.clear()
+        header = soup.select_one('[data-framer-name="Navigation Close - Phone"]')
+        if header:
+            toggle = header.select_one('[data-framer-name="Icon"]')
+            if toggle:
+                toggle["role"] = "button"
+                toggle["aria-label"] = "Open navigation"
+                toggle["aria-expanded"] = "false"
+                toggle["aria-controls"] = "stz-fast-menu"
+                menu = soup.new_tag("nav", id="stz-fast-menu", attrs={"class":"stz-fast-menu","aria-label":"Mobile navigation"})
+                for href, label in [("/", "Home"),("/about","About"),("/blog","Blog"),("/changelog","Updates"),("/power-ups","Solutions"),("/contact","Get a quote")]:
+                    anchor = soup.new_tag("a", href=href)
+                    anchor.string = label
+                    menu.append(anchor)
+                soup.body.append(menu)
+        style = soup.new_tag("style")
+        style.string = STYLE
+        soup.head.append(style)
+        script = soup.new_tag("script", type="module", src="/_assets/showcase/fast-home.mjs")
+        soup.body.append(script)
+    else:
+        _absolute_links(soup, route)
+    hero = soup.select_one('[data-framer-name="Hero Section"]') or soup.select_one("section")
     for img in soup.find_all("img"):
         critical = bool(hero and hero in img.parents) or img.get("alt") == "Storentez" and any(p.name == "header" for p in img.parents)
         img["loading"] = "eager" if critical else "lazy"
@@ -145,7 +151,7 @@ def build(warm=False):
     if warm:
         warm_home(soup)
     PUBLIC.mkdir(mode=0o755, exist_ok=True)
-    mapping = {}
+    mapping = {} if shared is None else shared
     def localize(raw):
         raw = html.unescape(raw)
         if raw in mapping:
@@ -186,15 +192,39 @@ def build(warm=False):
         if tag.name == "style" and tag.string:
             tag.string.replace_with(replace(str(tag.string)))
     result = str(soup)
-    assert "storentez-projects" in result and "storentez-ai-services" in result
-    assert "data-framer-bundle" not in result and "modulepreload" not in result
-    tmp = OUTPUT.with_suffix(".tmp")
+    if route == "/":
+        assert "storentez-projects" in result and "storentez-ai-services" in result
+    if not runtime:
+        assert "data-framer-bundle" not in result and "modulepreload" not in result
+    output.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    tmp = output.with_suffix(".tmp")
     tmp.write_text(result,encoding="utf-8")
     os.chmod(tmp,0o644)
-    os.replace(tmp,OUTPUT)
-    print("FAST_HOME_BUILT", "bytes:",len(result.encode()),"localized assets:",len(mapping))
+    os.replace(tmp,output)
+    print("FAST_HOME_BUILT" if route == "/" else "FAST_PAGE_BUILT", route, "bytes:",len(result.encode()),"localized assets:",len(mapping))
+    return mapping
+
+def build_all(warm=False):
+    shared = {}
+    build(warm, "/", OUTPUT, shared)
+    for target in sorted(SITE.rglob("index.html")):
+        if target.parent == SITE:
+            continue
+        route = "/" + target.parent.relative_to(SITE).as_posix()
+        build(warm, route, PAGES / route.strip("/") / "index.html", shared)
+    mapping = ROOT / "fast-assets-map.json"
+    temp = mapping.with_suffix(".tmp")
+    temp.write_text(json.dumps(shared, separators=(",",":")), encoding="utf-8")
+    os.chmod(temp, 0o644)
+    os.replace(temp,mapping)
+    print("ALL_PUBLIC_PAGES_BUILT")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--warm", action="store_true")
-    build(parser.parse_args().warm)
+    parser.add_argument("--all", action="store_true")
+    args = parser.parse_args()
+    if args.all:
+        build_all(args.warm)
+    else:
+        build(args.warm)
