@@ -1,6 +1,19 @@
 import { projects } from './project-types.mjs';
 import './contact-form.mjs';
 import './countries.mjs';
+ 
+// A full document navigation keeps the blog independent of Framer's CMS router.
+window.addEventListener('click', event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const anchor = event.composedPath().find(node => node instanceof HTMLAnchorElement);
+  if (!anchor || anchor.download || (anchor.target && anchor.target !== '_self')) return;
+  const url = new URL(anchor.href, location.href);
+  if (url.origin !== location.origin || !/^\/blog(?:\/|$)/.test(url.pathname)) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  location.assign(url.href);
+}, true);
+
 
 const galleryBase = '/_assets/showcase/';
 
