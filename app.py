@@ -83,6 +83,13 @@ def serve_page(path):
         abort(404)
 
     if target.is_file():
+        if path.strip("/") == "blog" or path.strip("/").startswith("blog/"):
+            from blog_pages import render_blog
+            return app.response_class(
+                render_blog(target, path, SITE / "blog"),
+                mimetype="text/html",
+                headers={"Cache-Control": "no-cache"}
+            )
         return send_file(target, mimetype="text/html")
 
     custom_404 = SITE / "404" / "index.html"
