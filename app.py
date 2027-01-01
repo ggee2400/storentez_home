@@ -45,7 +45,7 @@ def avoid_private_cache(response):
 
 @app.get('/chat-privacy')
 def chat_privacy():
-    return """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Storentez chat privacy</title><main style="max-width:720px;margin:50px auto;padding:20px;font:16px/1.65 system-ui"><a href="/">Storentez</a><h1>Project chat privacy</h1><p>Messages you send through the project assistant are saved in our private enquiry database and shared with the Storentez team to assess your project and follow up when contact details are provided. Live AI messages may be processed by Google Gemini under its applicable service terms, including free-tier data terms. Do not submit secrets or confidential information.</p><p>Your browser stores chat history for continuity for up to 30 days after the last saved activity. Start a new chat using the plus button to clear the previous conversation from this browser. Clearing browser storage does not delete enquiries already shared with our team.</p><p>For privacy questions or a request concerning your stored enquiry, contact us through <a href="/contact">our contact form</a>. See also our <a href="/legal-pages/privacy-policy">privacy policy</a>.</p></main></html>"""
+    return """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Storentez chat privacy</title><main style="max-width:720px;margin:50px auto;padding:20px;font:16px/1.65 system-ui"><a href="/">Storentez</a><h1>Project chat privacy</h1><p>Messages you send through the project assistant are saved in our private enquiry database and shared with the Storentez team to assess your project and follow up when contact details are provided. Messages may also be processed by a third-party AI service under its applicable data-processing terms. Do not submit secrets or confidential information.</p><p>Your browser stores chat history for continuity for up to 30 days after the last saved activity. Start a new chat using the plus button to clear the previous conversation from this browser. Clearing browser storage does not delete enquiries already shared with our team.</p><p>For privacy questions or a request concerning your stored enquiry, contact us through <a href="/contact">our contact form</a>. See also our <a href="/legal-pages/privacy-policy">privacy policy</a>.</p></main></html>"""
 
 mimetypes.add_type("application/javascript", ".mjs")
 mimetypes.add_type("application/javascript", ".js")
@@ -147,7 +147,7 @@ def serve_asset(name):
     # Framer may request distinct byte ranges using its own query protocol.
     if target.suffix == ".framercms":
         return send_file(target, conditional=True, max_age=3600)
-    return public_file(target, max_age=3600)
+    return public_file(target, max_age=0 if name.startswith("showcase/") else 3600)
 
 @app.get("/_fast-assets/<name>")
 def fast_asset(name):
