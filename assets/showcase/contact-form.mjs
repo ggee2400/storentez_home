@@ -1,9 +1,12 @@
-import { projectDescription, projects } from './project-types.mjs';
+import { projectDescription, projects, aiProject } from './project-types.mjs';
 
 if (/^\/contact\/?$/.test(location.pathname)) {
   const selector = 'form.framer-q62u99';
-  const prefill = projectDescription(location.search);
-  const project = projects.find(p => p.slug === new URLSearchParams(location.search).get('project'));
+  let prefill = projectDescription(location.search);
+  if (new URLSearchParams(location.search).get('assistant') === '1') {
+    try { const brief = sessionStorage.getItem('storentez-ai-brief'); if (brief) prefill += '\n\n' + brief; } catch {}
+  }
+  const project = [...projects, aiProject].find(p => p.slug === new URLSearchParams(location.search).get('project'));
   const initialized = new WeakSet();
   const busy = new WeakSet();
   const field = (form, placeholder) => form.querySelector('[placeholder="' + placeholder + '"]');
