@@ -55,3 +55,43 @@ dialog::backdrop{background:#161324a6;backdrop-filter:blur(4px)}
 }
 @media(max-width:360px){.card-body p{font-size:11px}.track{height:295px}.open-icon{width:25px;height:25px}}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+
+.project-card{--liquid:#bcb4d1;--deep:#342a46;--clear:#e9e7ee}
+.project-card.payments{--liquid:#7ead9e;--deep:#275349;--clear:#e0ece9}
+.project-card.forex{--liquid:#8eaac9;--deep:#2b456a;--clear:#e2eaf3}
+.project-card.commerce{--liquid:#bea48e;--deep:#735139;--clear:#f0e7dd}
+.cover{position:relative;isolation:isolate;display:block;overflow:hidden;background:
+  radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--deep) 63%,var(--liquid)) 0%,transparent 57%),
+  radial-gradient(ellipse at 80% 9%,#ffffffea 0%,transparent 42%),
+  linear-gradient(140deg,var(--clear),var(--liquid));border:1px solid color-mix(in srgb,var(--deep) 14%,transparent)}
+.cover::before{content:"";position:absolute;width:83%;height:60%;right:-8%;top:26%;border:1px solid #ffffffa7;border-radius:46% 54% 58% 42% / 37% 43% 57% 63%;transform:rotate(-25deg);background:linear-gradient(143deg,#ffffff7a,transparent 56%,#ffffff70);box-shadow:inset 0 -6px 16px #ffffff42,0 19px 30px #17192414;z-index:-1}
+.cover-window{position:absolute;overflow:hidden;display:block;left:0;top:17%;width:83%;border-radius:10px;transform:perspective(680px) rotateY(-13deg) rotateX(8deg) rotateZ(-5deg);box-shadow:0 15px 29px #10141c5c,0 1px 1px #ffffffa6 inset;transition:transform .5s cubic-bezier(.18,.8,.25,1);border:1px solid #ffffff91}
+.cover-window .cover-screen{width:100%;height:auto;display:block}
+.cover .cover-art{position:absolute;right:-3%;top:17%;width:65%;height:83%;z-index:1;object-fit:contain;filter:drop-shadow(0 16px 16px #17141e6c);transform:rotate(5deg) translateY(0);transition:transform .5s cubic-bezier(.18,.8,.25,1);pointer-events:none}
+.project-card:hover .cover-window,.project-card:focus-visible .cover-window{transform:perspective(680px) rotateY(-9deg) rotateX(5deg) rotateZ(-3deg) translateY(-4px)}
+.project-card:hover .cover-art,.project-card:focus-visible .cover-art{transform:rotate(0) translateY(-9px)}
+.open-icon{background:var(--clear);color:var(--deep)}
+.project-card:hover .open-icon{background:var(--deep)}
+.gallery{--gallery-bg:#fff;--gallery-ink:#13161b;--gallery-muted:#565d66;--gallery-well:#eef0f3;--gallery-edge:#d9dde4;--gallery-focus:#3e536e;color:var(--gallery-ink);background:var(--gallery-bg)}
+.gallery[data-theme="dark"]{--gallery-bg:#17191e;--gallery-ink:#f1f3f6;--gallery-muted:#b1b8c3;--gallery-well:#101216;--gallery-edge:#434953;--gallery-focus:#a5bddb}
+.gallery-actions{display:flex;gap:9px;align-items:center}
+.theme-toggle{display:flex;gap:2px;padding:3px;border:1px solid var(--gallery-edge);border-radius:999px;background:var(--gallery-well)}
+.theme-toggle button{font-size:12px;line-height:1;padding:9px 11px;border:0;border-radius:999px;color:var(--gallery-muted);background:transparent}
+.theme-toggle button[aria-pressed="true"]{background:var(--gallery-bg);color:var(--gallery-ink);box-shadow:0 1px 5px #080e2029;font-weight:650}
+.gallery-caption,.image-count{color:var(--gallery-muted)}
+.gallery .icon,.gallery .play{background:var(--gallery-bg);border-color:var(--gallery-edge)}
+.gallery .icon:hover,.gallery .play:hover{background:var(--gallery-well)}
+.gallery-frame{background:var(--gallery-well);height:min(61vh,595px);border:1px solid var(--gallery-edge)}
+.gallery .thumbs button{background:var(--gallery-well);border-color:var(--gallery-edge)}
+.gallery .thumbs button[aria-current="true"]{border-color:var(--gallery-focus);box-shadow:inset 0 0 0 1px var(--gallery-focus)}
+@media(max-width:750px){
+  .cover-window{width:86%;top:15%}
+  .cover .cover-art{right:-5%;width:66%;top:16%}
+  .gallery-frame{height:min(45vh,480px)}
+  .gallery-actions{gap:4px}
+  .theme-toggle button{padding:8px 7px}
+  .gallery .close{width:34px;height:34px}
+}
+
+.gallery-frame picture{width:100%;height:100%;min-height:0;display:block;overflow:hidden}
+@media(max-width:600px){.gallery-frame:has(source[srcset]){height:min(56vh,510px)}}

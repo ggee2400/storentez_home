@@ -4,22 +4,22 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const projects = [
   {
-    slug: 'crypto', title: 'Crypto platforms', theme: 'crypto',
+    slug: 'crypto', title: 'Crypto platforms', theme: 'crypto', previewTheme: 'dark',
     detail: 'Wallets, exchange workflows and portfolio dashboards.',
     views: ['Portfolio dashboard', 'Exchange landing page', 'Account and profile', 'Exchange orders', 'Wallet analytics', 'Asset transfer', 'Wallet on iPhone', 'Send assets on iPhone'],
   },
   {
-    slug: 'payments', title: 'Payment gateways', theme: 'payments',
+    slug: 'payments', title: 'Payment gateways', theme: 'payments', previewTheme: 'light',
     detail: 'Merchant portals, checkout flows and settlement reporting.',
     views: ['Merchant dashboard', 'Gateway landing page', 'Merchant account', 'Payments list', 'Settlement analytics', 'Checkout builder', 'Payments on iPhone', 'Checkout on iPhone'],
   },
   {
-    slug: 'forex', title: 'Forex platforms', theme: 'forex',
+    slug: 'forex', title: 'Forex platforms', theme: 'forex', previewTheme: 'dark',
     detail: 'Trading terminals, market views and account management.',
     views: ['Trading dashboard', 'Brokerage landing page', 'Account and watchlist', 'Trade history', 'Performance analytics', 'Order ticket', 'Markets on iPhone', 'Trade order on iPhone'],
   },
   {
-    slug: 'commerce', title: 'WooCommerce stores', theme: 'commerce',
+    slug: 'commerce', title: 'WooCommerce stores', theme: 'commerce', previewTheme: 'light',
     detail: 'Storefronts, customer accounts and commerce dashboards.',
     views: ['Store dashboard', 'Storefront landing page', 'Customer account', 'Orders list', 'Store analytics', 'Product editor', 'Collection on iPhone', 'Cart and checkout on iPhone'],
   },
@@ -49,7 +49,7 @@ class StorentezPlatforms extends HTMLElement {
 }
 customElements.define('storentez-platforms', StorentezPlatforms);
 
-const imageURL = (project, index) => `${galleryBase}${project.slug}-${index + 1}.webp`;
+const imageURL = (project, index, theme = project.previewTheme) => `${galleryBase}${project.slug}-${index + 1}${theme === 'dark' ? '-dark' : ''}.webp`;
 const wrap = (index, size) => (index + size) % size;
 const arrow = direction => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="${direction < 0 ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const closeIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -76,6 +76,7 @@ class ProjectShowcase extends HTMLElement {
   mount() {
     this.active = 0;
     this.preview = 0;
+    this.themeByProject = new Map();
     this.auto = !reducedMotion.matches;
     this.galleryAuto = false;
     this.onVisibility = () => this.refreshTimers();
@@ -90,7 +91,7 @@ class ProjectShowcase extends HTMLElement {
         <div class="track" aria-label="Project types" aria-roledescription="carousel">
           ${projects.map((project, index) => `
             <button type="button" class="project-card ${project.theme}" data-project="${index}" data-slot="${index === 3 ? -1 : index}" aria-label="View ${project.title} concept gallery">
-              <div class="cover"><img src="${imageURL(project, 0)}" width="750" height="500" alt="" loading="lazy" decoding="async"></div>
+              <div class="cover"><span class="cover-window"><img class="cover-screen" src="${imageURL(project, 0)}" width="750" height="500" alt="" loading="lazy" decoding="async"></span><img class="cover-art" src="${galleryBase}${project.slug}-art.webp" alt="" loading="lazy" decoding="async"></div>
               <div class="card-body">
                 <div><h3>${project.title}</h3><p>${project.detail}</p></div>
                 <span class="open-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6 18 18 6M8 6h10v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -106,9 +107,18 @@ class ProjectShowcase extends HTMLElement {
         </div>
       </section>
       <dialog aria-labelledby="gallery-title">
-        <div class="gallery">
-          <div class="gallery-top"><div><h2 id="gallery-title"></h2><p class="gallery-caption"></p></div><button type="button" class="icon close" aria-label="Close gallery" autofocus>${closeIcon}</button></div>
-          <div class="gallery-frame"><img class="main-image" alt=""></div>
+        <div class="gallery" data-theme="light">
+          <div class="gallery-top">
+            <div><h2 id="gallery-title"></h2><p class="gallery-caption"></p></div>
+            <div class="gallery-actions">
+              <div class="theme-toggle" role="group" aria-label="Preview appearance">
+                <button type="button" data-theme-choice="light">Light</button>
+                <button type="button" data-theme-choice="dark">Dark</button>
+              </div>
+              <button type="button" class="icon close" aria-label="Close gallery" autofocus>${closeIcon}</button>
+            </div>
+          </div>
+          <div class="gallery-frame"><picture><source class="portrait-source" media="(max-width: 600px)"><img class="main-image" alt=""></picture></div>
           <div class="gallery-controls">
             <button type="button" class="icon" data-gallery-move="-1" aria-label="Previous image">${arrow(-1)}</button>
             <span class="image-count" aria-live="off"></span>
@@ -126,7 +136,10 @@ class ProjectShowcase extends HTMLElement {
     this.play = root.querySelector('[data-play]');
     this.galleryPlay = root.querySelector('[data-gallery-play]');
     this.image = root.querySelector('.main-image');
+    this.portrait = root.querySelector('.portrait-source');
     this.galleryCaption = root.querySelector('.gallery-caption');
+    this.gallery = root.querySelector('.gallery');
+    this.appearance = [...root.querySelectorAll('[data-theme-choice]')];
     this.imageCount = root.querySelector('.image-count');
     root.addEventListener('click', event => this.click(event));
     root.addEventListener('keydown', event => this.keydown(event));
@@ -159,6 +172,7 @@ class ProjectShowcase extends HTMLElement {
       this.auto = !this.auto;
       this.refreshTimers();
     }
+    if ('themeChoice' in data) this.setAppearance(data.themeChoice);
     if ('galleryMove' in data) this.showPreview(this.preview + Number(data.galleryMove));
     if ('preview' in data) this.showPreview(Number(data.preview));
     if ('galleryPlay' in data) {
@@ -230,16 +244,28 @@ class ProjectShowcase extends HTMLElement {
     this.galleryAuto = !reducedMotion.matches;
     const project = projects[index];
     this.shadowRoot.querySelector('#gallery-title').textContent = project.title;
-    this.thumbs.innerHTML = project.views.map((title, i) => `<button type="button" data-preview="${i}" aria-label="${title}"><img src="${imageURL(project, i)}" width="100" height="72" alt="" loading="lazy"></button>`).join('');
-    this.showPreview(0, false);
+    this.preview = 0;
+    this.setAppearance(this.themeByProject.get(project.slug) ?? project.previewTheme, false);
     this.dialog.showModal();
     this.refreshTimers();
+  }
+
+  setAppearance(theme, manual = true) {
+    const project = projects[this.active];
+    this.themeByProject.set(project.slug, theme);
+    this.gallery.dataset.theme = theme;
+    this.appearance.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
+    this.thumbs.innerHTML = project.views.map((title, i) => `<button type="button" data-preview="${i}" aria-label="${title}"><img src="${imageURL(project, i, theme)}" width="100" height="72" alt="" loading="lazy"></button>`).join('');
+    this.showPreview(this.preview, manual);
   }
 
   showPreview(index, manual = true) {
     const project = projects[this.active];
     this.preview = wrap(index, project.views.length);
-    this.image.src = imageURL(project, this.preview);
+    const src = imageURL(project, this.preview, this.gallery.dataset.theme);
+    if (this.preview >= 6) this.portrait.srcset = src.replace('.webp', '-portrait.webp');
+    else this.portrait.removeAttribute('srcset');
+    this.image.src = src;
     this.image.alt = `${project.title} concept: ${project.views[this.preview]}`;
     this.galleryCaption.textContent = project.views[this.preview];
     this.imageCount.textContent = `${this.preview + 1} / ${project.views.length}`;
