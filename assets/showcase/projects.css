@@ -10,34 +10,34 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
 .track{position:relative;height:clamp(310px,37vw,456px);overflow:hidden;touch-action:pan-y}
 .project-card{
   --ivory:#f5f7fa;--metal:#a8b4c8;--tint:#c6d0e2;--shade:#263a5a;
-  position:absolute;left:50%;top:50%;display:flex;flex-direction:column;width:var(--card-width);height:77%;padding:7px;text-align:left;color:inherit;text-decoration:none;
+  position:absolute;left:50%;top:52%;display:flex;flex-direction:column;width:var(--card-width);height:77%;padding:7px;text-align:left;color:inherit;text-decoration:none;
   background:linear-gradient(154deg,#ffffff 0%,#f9fafb 67%,#f2f4f7);
-  border:0;border-radius:25px;overflow:hidden;transform:translate(-50%,-50%);
+  border:0;border-radius:25px;overflow:visible;transform:translate(-50%,-50%);
   box-shadow:0 13px 34px #29374714,0 3px 9px #26374c09;
   transition:left .54s cubic-bezier(.2,.72,.22,1),height .54s cubic-bezier(.2,.72,.22,1),opacity .4s,box-shadow .54s
 }
 .project-card[data-metal="crypto"],.project-card[data-metal="school"]{--tint:#d6cfea;--metal:#b0afc7;--shade:#44375e}
 .project-card[data-metal="payments"],.project-card[data-metal="marketplace"],.project-card[data-metal="health"]{--tint:#d0e3df;--metal:#aec9c5;--shade:#31544f}
 .project-card[data-metal="commerce"],.project-card[data-metal="inventory"]{--ivory:#fbf8f1;--tint:#eadbc7;--metal:#d3bdab;--shade:#674d3b}
-.project-card[data-slot="0"]{height:94%;z-index:3;box-shadow:0 15px 32px #26364c20,0 5px 12px #28364b0d}
+.project-card[data-slot="0"]{height:88%;z-index:3;box-shadow:0 15px 32px #26364c20,0 5px 12px #28364b0d}
 .project-card[data-slot="-1"]{left:calc(50% - var(--step));z-index:1}
 .project-card[data-slot="1"]{left:calc(50% + var(--step));z-index:1}
 .project-card[data-slot="off"]{opacity:0;visibility:hidden;pointer-events:none;transition:none}
 .cover{
-  display:block;position:relative;isolation:isolate;flex:1;min-height:0;width:100%;align-self:stretch;overflow:hidden;border-radius:20px;
+  display:block;position:relative;isolation:isolate;flex:1;min-height:0;width:100%;align-self:stretch;overflow:visible;border-radius:20px;
   background:
     radial-gradient(ellipse at 15% 8%,#fffdfb 0%,#ffffffba 13%,transparent 47%),
     radial-gradient(ellipse at 89% 73%,color-mix(in srgb,var(--metal) 45%,white) 0%,transparent 62%),
     conic-gradient(from 217deg at 59% 54%,var(--ivory),var(--tint),#f8fafbaa,var(--metal),#edf0f4,var(--tint),var(--ivory));
 }
 .cover{
-  --orb-size:clamp(86px,39%,155px);
+  --orb-size:clamp(100px,12vw,160px);
   --orb-glow:color-mix(in srgb,var(--tint) 70%,#fff);
 }
 /* A quarter of a reflective sphere, precisely seated in the upper-right corner. */
 .cover::before,.cover::after{
   content:"";position:absolute;top:0;right:0;width:var(--orb-size);aspect-ratio:1;
-  border-radius:0 0 0 100%;pointer-events:none;
+  border-radius:0 20px 0 100%;pointer-events:none;
 }
 .cover::before{
   z-index:0;
@@ -54,14 +54,25 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
   opacity:.12;mix-blend-mode:screen;transition:opacity .6s ease;
 }
 .cover-window{
-  position:absolute;left:4%;top:25%;z-index:1;display:block;width:86%;overflow:hidden;border-radius:11px;
+  position:absolute;left:4%;top:19%;z-index:1;display:block;width:88%;overflow:hidden;border-radius:11px;
   transform:perspective(690px) rotateY(-12deg) rotateX(7deg) rotateZ(-4deg);
   box-shadow:0 14px 25px #28344844,0 2px 5px #10233f30;transition:transform .5s cubic-bezier(.2,.73,.25,1)
 }
 .cover-screen{display:block;width:100%;height:auto}
+/* The corner of the actual preview is cut away behind the floating object. */
+.cover-window{
+  -webkit-mask-image:radial-gradient(circle at 100% 0%,transparent 0 16%,#000 16.5%);
+  mask-image:radial-gradient(circle at 100% 0%,transparent 0 16%,#000 16.5%);
+}
+.cover-window::after{
+  content:"";position:absolute;top:0;right:0;width:30%;aspect-ratio:1;
+  border-radius:0 0 0 100%;pointer-events:none;
+  background:radial-gradient(ellipse at 90% 0%,var(--orb-glow),transparent 72%);
+  opacity:.45;
+}
 .cover-art{
-  position:absolute;right:1%;top:1%;z-index:2;display:block;width:calc(var(--orb-size) * .94);height:var(--orb-size);object-fit:contain;object-position:center;
-  filter:drop-shadow(0 7px 7px #2e405c40);transform:rotate(4deg);transition:transform .55s cubic-bezier(.2,.73,.25,1),filter .55s ease;pointer-events:none
+  position:absolute;right:calc(var(--orb-size) * -.24);top:calc(var(--orb-size) * -.14);z-index:4;display:block;width:calc(var(--orb-size) * 1.3);height:calc(var(--orb-size) * 1.3);object-fit:contain;object-position:center;
+  filter:drop-shadow(0 12px 13px #2e405c45);transform:rotate(5deg);transition:transform .55s cubic-bezier(.2,.73,.25,1),filter .55s ease;pointer-events:none
 }
 .project-card:is(:hover,:focus-visible,[data-slot="0"]) .cover::before{
   opacity:1;filter:brightness(1.12) saturate(1.35);
@@ -69,7 +80,7 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
 }
 .project-card:is(:hover,:focus-visible,[data-slot="0"]) .cover::after{opacity:.85}
 .project-card:is(:hover,:focus-visible,[data-slot="0"]) .cover-art{
-  transform:translate(-2px,2px) rotate(0) scale(1.045);filter:drop-shadow(0 8px 10px #2e405c42) drop-shadow(0 0 9px var(--orb-glow))
+  transform:translate(3px,-3px) rotate(0) scale(1.065);filter:drop-shadow(0 13px 14px #2e405c48) drop-shadow(0 0 12px var(--orb-glow))
 }
 .project-card:hover .cover-window,.project-card:focus-visible .cover-window{transform:perspective(690px) rotateY(-8deg) rotateX(5deg) rotateZ(-3deg) translateY(-3px)}
 .card-body{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:78px;padding:13px 12px 10px}
@@ -91,9 +102,9 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
   .showcase{--card-width:74%;--gap:10px;padding:0 6px}
   header{margin-bottom:18px}
   .track{height:330px}
-  .cover{--orb-size:clamp(76px,38%,128px)}
-  .cover-window{width:86%;top:27%}
-  .cover-art{right:1%;top:1%}
+  .cover{--orb-size:clamp(96px,30vw,140px)}
+  .cover-window{width:88%;top:21%}
+  .cover-art{right:calc(var(--orb-size) * -.18);top:calc(var(--orb-size) * -.12)}
   .card-body{padding:12px 8px 8px;min-height:66px}
   .controls{gap:4px}
   .dots{gap:0}
