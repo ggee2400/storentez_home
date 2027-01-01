@@ -51,9 +51,11 @@ export const projects = [
   }
 ];
 
+export const aiProject = {slug:'ai',title:'AI-powered solutions',detail:'AI agents, automation, knowledge systems, predictive analytics, computer vision and AI-first applications.'};
+
 export function projectDescription(search) {
   const slug = new URLSearchParams(search).get('project');
-  const project = projects.find(item => item.slug === slug);
+  const project = [...projects, aiProject].find(item => item.slug === slug);
   if (!project) return '';
 
   return [
