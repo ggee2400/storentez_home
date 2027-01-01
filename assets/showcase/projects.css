@@ -31,59 +31,35 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
     conic-gradient(from 217deg at 59% 54%,var(--ivory),var(--tint),#f8fafbaa,var(--metal),#edf0f4,var(--tint),var(--ivory));
 }
 .cover{
-  --orb-size:clamp(100px,12vw,160px);
-  --art-size:calc(var(--orb-size) * .84);
-  --orb-glow:color-mix(in srgb,var(--tint) 70%,#fff);
+  --art-size:clamp(62px,24%,98px);
+  --art-glow:color-mix(in srgb,var(--tint) 72%,#fff);
 }
-/* A quarter of a reflective sphere, precisely seated in the upper-right corner. */
-.cover::before,.cover::after{
-  content:"";position:absolute;top:0;right:0;width:var(--orb-size);aspect-ratio:1;
-  border-radius:0 20px 0 100%;pointer-events:none;
-}
-.cover::before{
-  z-index:0;
-  background:
-    radial-gradient(ellipse at 72% 15%,#ffffff 0%,#ffffffb5 13%,transparent 37%),
-    radial-gradient(ellipse at 18% 87%,#ffffffa8 0%,transparent 38%),
-    conic-gradient(from 205deg at 100% 0%,#f9fbff,var(--tint) 12%,var(--metal) 23%,#fff 34%,var(--shade) 47%,#e9eff6 62%,var(--tint) 78%,#f9fbff);
-  box-shadow:inset 0 -2px 5px #ffffffc9,inset 6px -7px 18px #34485f35,-4px 7px 17px #283b5926;
-  opacity:.86;transition:filter .6s ease,box-shadow .6s ease,opacity .6s ease;
-}
-.cover::after{
-  z-index:0;
-  background:radial-gradient(ellipse at 78% 10%,#fff 0%,#fff9 18%,transparent 47%),linear-gradient(145deg,transparent 21%,#ffffffa6 44%,transparent 59%);
-  opacity:.12;mix-blend-mode:screen;transition:opacity .6s ease;
-}
+/* Keep the full, uncropped preview centered inside its metallic surface. */
 .cover-window{
-  position:absolute;left:4%;top:19%;z-index:1;display:block;width:88%;overflow:hidden;border-radius:11px;
-  transform:perspective(690px) rotateY(-12deg) rotateX(7deg) rotateZ(-4deg);
-  box-shadow:0 14px 25px #28344844,0 2px 5px #10233f30;transition:transform .5s cubic-bezier(.2,.73,.25,1)
+  position:absolute;inset:10% 9% 12% 6%;z-index:1;display:grid;place-items:center;
+  overflow:visible;transform:perspective(760px) rotateY(-9deg) rotateX(5deg) rotateZ(-2deg);
+  transition:transform .62s cubic-bezier(.2,.73,.25,1);
 }
-.cover-screen{display:block;width:100%;height:auto}
-/* The corner of the actual preview is cut away behind the floating object. */
-.cover-window{
-  -webkit-mask-image:radial-gradient(circle at 100% 0%,transparent 0 12%,#000 12.5%);
-  mask-image:radial-gradient(circle at 100% 0%,transparent 0 12%,#000 12.5%);
-}
-.cover-window::after{
-  content:"";position:absolute;top:0;right:0;width:30%;aspect-ratio:1;
-  border-radius:0 0 0 100%;pointer-events:none;
-  background:radial-gradient(ellipse at 90% 0%,var(--orb-glow),transparent 72%);
-  opacity:.45;
+.cover-screen{
+  display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;
+  border-radius:9px;box-shadow:0 10px 22px #28344832,0 2px 5px #10233f20;
 }
 .cover-art{
-  position:absolute;right:calc(var(--orb-size) * -.035);top:calc(var(--orb-size) * -.20);z-index:4;display:block;width:var(--art-size);height:var(--art-size);object-fit:contain;object-position:center;transform-origin:50% 85%;
-  filter:drop-shadow(0 5px 8px #2e405c38);transform:rotate(3deg);transition:transform .55s cubic-bezier(.2,.73,.25,1),filter .55s ease;pointer-events:none
+  position:absolute;right:3%;bottom:3%;z-index:3;display:block;
+  width:var(--art-size);height:var(--art-size);object-fit:contain;object-position:center;
+  transform-origin:70% 85%;transform:perspective(460px) rotateZ(3deg);
+  filter:drop-shadow(0 6px 7px #28344835);
+  transition:transform .75s cubic-bezier(.16,1,.3,1),filter .55s ease;
+  pointer-events:none;
 }
-.project-card:is(:hover,:focus-visible,[data-slot="0"]) .cover::before{
-  opacity:1;filter:brightness(1.12) saturate(1.35);
-  box-shadow:inset 0 -3px 7px #ffffff,inset 5px -7px 16px #34485f35,-5px 5px 20px var(--orb-glow),-12px 12px 36px var(--metal);
+.project-card[data-slot="0"] .cover-art{filter:drop-shadow(0 6px 8px #28344835) drop-shadow(0 0 7px var(--art-glow))}
+.project-card:is(:hover,:focus-visible) .cover-art{
+  transform:perspective(460px) translate3d(2px,-9px,18px) rotateY(-16deg) rotateZ(-9deg) scale(1.09);
+  filter:drop-shadow(0 12px 10px #28344840) drop-shadow(0 0 10px var(--art-glow));
 }
-.project-card:is(:hover,:focus-visible,[data-slot="0"]) .cover::after{opacity:.85}
-.project-card:is(:hover,:focus-visible,[data-slot="0"]) .cover-art{
-  transform:translateY(-3px) rotate(0) scale(1.045);filter:drop-shadow(0 5px 8px #2e405c40) drop-shadow(0 0 8px var(--orb-glow))
+.project-card:is(:hover,:focus-visible) .cover-window{
+  transform:perspective(760px) rotateY(0) rotateX(0) rotateZ(0) translateY(-2px) scale(1.015);
 }
-.project-card:hover .cover-window,.project-card:focus-visible .cover-window{transform:perspective(690px) rotateY(-8deg) rotateX(5deg) rotateZ(-3deg) translateY(-3px)}
 .card-body{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:78px;padding:13px 12px 10px}
 .card-body h3{font-size:clamp(16px,2vw,24px);line-height:1.17;font-weight:650;letter-spacing:-.041em}
 .card-body p{font-size:12px;color:#565d68;line-height:1.38;margin-top:5px}
@@ -103,13 +79,13 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
   .showcase{--card-width:74%;--gap:10px;padding:0 6px}
   header{margin-bottom:18px}
   .track{height:330px}
-  .cover{--orb-size:clamp(96px,30vw,140px);--art-size:calc(var(--orb-size) * .79)}
-  .cover-window{width:88%;top:21%}
-  .cover-art{right:0;top:calc(var(--orb-size) * -.19)}
+  .cover{--art-size:clamp(52px,23%,78px)}
+  .cover-window{inset:10% 8% 12% 5%}
+  .cover-art{right:3%;bottom:3%}
   .card-body{padding:12px 8px 8px;min-height:66px}
   .controls{gap:4px}
   .dots{gap:0}
   .dots button{width:20px}
 }
 @media(max-width:360px){.dots button{width:17px}.track{height:300px}.card-body p{font-size:11px}.open-icon{width:26px;height:26px}}
-@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}.project-card:is(:hover,:focus-visible) .cover-art,.project-card:is(:hover,:focus-visible) .cover-window{transform:none}}
