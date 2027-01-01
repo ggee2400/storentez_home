@@ -136,7 +136,6 @@ def serve_asset(name):
         if media is not None:
             return media
     # STORENTEZ_BRAND_ALIAS_V1
-    from pathlib import Path
     brand_aliases = {'wXnyZRIxNTskCYfZxaUW8sl0bo': 'header.svg', 'eDQ7HIqAK4kdYZ3DQ5CyZeQqhV0': 'footer.svg', 'k1nDp5coKhmkbZjPAmSKhLZETA': 'emblem.svg', 'qFI9mNVjll1GethbbZE3aHfnMYY': 'favicon.png', 'f3BE62cPHjDKlnX96Ec1fPR4o0': 'apple-touch-icon.png'}
     brand_file = brand_aliases.get(Path(name).stem.split("__", 1)[0])
     if name.startswith("images/") and brand_file:
