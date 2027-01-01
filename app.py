@@ -19,6 +19,13 @@ mimetypes.add_type("application/wasm", ".wasm")
 
 @app.route("/_assets/<path:name>")
 def serve_asset(name):
+    # STORENTEZ_BRAND_ALIAS_V1
+    from pathlib import Path
+    brand_aliases = {'wXnyZRIxNTskCYfZxaUW8sl0bo': 'header.svg', 'eDQ7HIqAK4kdYZ3DQ5CyZeQqhV0': 'footer.svg', 'k1nDp5coKhmkbZjPAmSKhLZETA': 'emblem.svg', 'qFI9mNVjll1GethbbZE3aHfnMYY': 'favicon.png', 'f3BE62cPHjDKlnX96Ec1fPR4o0': 'apple-touch-icon.png'}
+    brand_file = brand_aliases.get(Path(name).stem.split("__", 1)[0])
+    if name.startswith("images/") and brand_file:
+        return send_file(ROOT / "assets" / "brand" / brand_file, conditional=True)
+
 
     url = CDN + "/" + name
 
@@ -81,7 +88,7 @@ def serve_page(path):
 
 if __name__ == "__main__":
     print("\n===================================")
-    print("DRAFTR LOCAL WEBSITE")
+    print("STORENTEZ LOCAL WEBSITE")
     print("http://127.0.0.1:5062")
     print("===================================\n")
 
