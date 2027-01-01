@@ -16,7 +16,7 @@ MAX_FILE = 10 * 1024 * 1024
 ALLOWED = {".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
            ".txt", ".csv", ".png", ".jpg", ".jpeg", ".webp", ".zip"}
 PROJECTS = {"school", "marketplace", "crypto", "payments", "forex",
-            "commerce", "logistics", "crm", "health", "inventory"}
+            "commerce", "logistics", "crm", "health", "inventory", "ai"}
 
 def error(message, status=400):
     return jsonify(ok=False, error=message), status
