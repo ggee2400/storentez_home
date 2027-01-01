@@ -4,6 +4,10 @@ Do not mutate the original capture. Other routes retain their existing runtime.
 Only explicitly published image/font files are copied into the Apache asset tree.
 """
 import hashlib
+import argparse
+import base64
+import io
+from concurrent.futures import ThreadPoolExecutor
 import html
 import json
 import os
@@ -15,7 +19,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Comment
 from blog_pages import _reveal, _absolute_links
-from mirror import ROOT, SITE, CDN, asset_path
+from mirror import ROOT, SITE, CDN, asset_path, download_asset
 
 PUBLIC = ROOT / "fast-public"
 OUTPUT = ROOT / "fast-home.html"
@@ -34,7 +38,59 @@ STYLE = """
 @media(prefers-reduced-motion:no-preference){[data-framer-name="Hero Section"]{animation:stz-fast-in .3s ease-out}@keyframes stz-fast-in{from{opacity:.85}to{opacity:1}}}
 """
 
-def build():
+def optimized_media(data, suffix, brand=None):
+    try:
+        from PIL import Image, ImageOps
+        if brand in {"header.svg","footer.svg"}:
+            match = re.search(rb'data:image/png;base64,([A-Za-z0-9+/=]+)', data)
+            if not match:
+                return data, suffix
+            original = Image.open(io.BytesIO(base64.b64decode(match.group(1))))
+            original.thumbnail((720, 250), Image.Resampling.LANCZOS)
+            output = io.BytesIO()
+            original.convert("RGBA").save(output, format="WEBP", lossless=True, method=4)
+            if len(output.getvalue()) < len(data):
+                return output.getvalue(), ".webp"
+        elif suffix in {".png",".jpg",".jpeg",".webp",".avif"} and len(data) > 80000:
+            with Image.open(io.BytesIO(data)) as original:
+                if getattr(original, "n_frames", 1) != 1:
+                    return data, suffix
+                image = ImageOps.exif_transpose(original)
+                image = image.convert("RGBA" if "A" in image.getbands() or "transparency" in image.info else "RGB")
+                output = io.BytesIO()
+                image.save(output, format="WEBP", quality=88, method=4)
+                if len(output.getvalue()) < len(data) * .85:
+                    return output.getvalue(), ".webp"
+    except Exception:
+        # An unsupported or malformed image remains byte-for-byte unchanged.
+        pass
+    return data, suffix
+
+def warm_home(soup):
+    urls = []
+    seen = set()
+    # Prioritize actual homepage image src/srcset before font/style references.
+    values = [str(tag.get(key,"")) for tag in soup.select("img") for key in ("src","srcset")]
+    values += [str(tag.string or "") for tag in soup.find_all("style")]
+    values += [str(tag.get("style","")) for tag in soup.select("[style]")]
+    for value in values:
+        for match in ASSET.finditer(value):
+            raw = html.unescape(match.group())
+            path = urlsplit(raw).path
+            if Path(path).suffix.lower() not in EXT or Path(path).stem in BRAND or path.startswith("/_assets/showcase/"):
+                continue
+            url = CDN + raw[len("/_assets"):]
+            if url not in seen:
+                seen.add(url)
+                if not asset_path(url).is_file():
+                    urls.append(url)
+    print("Warming missing homepage media:", len(urls), flush=True)
+    def fetch(url):
+        return not download_asset(url, timeout=(3,6))[1]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        print("Homepage assets recovered:", sum(pool.map(fetch, urls[:120])), flush=True)
+
+def build(warm=False):
     soup = BeautifulSoup((SITE / "index.html").read_text(encoding="utf-8"), "html.parser")
     for script in list(soup.find_all("script")):
         if script.get("id") == "storentez-cta-v2" or script.get("type") == "application/ld+json":
@@ -86,6 +142,8 @@ def build():
         elif not critical:
             img["fetchpriority"] = "low"
     # Publish a content-addressed, image/font-only directory; no secrets or source files.
+    if warm:
+        warm_home(soup)
     PUBLIC.mkdir(mode=0o755, exist_ok=True)
     mapping = {}
     def localize(raw):
@@ -105,7 +163,8 @@ def build():
             if not source.is_file():
                 return raw
             data = source.read_bytes()
-            key = hashlib.sha256(data).hexdigest()[:32] + source.suffix.lower()
+            data, extension = optimized_media(data, source.suffix.lower(), brand)
+            key = hashlib.sha256(data).hexdigest()[:32] + extension
             dest = PUBLIC / key
             if not dest.exists():
                 fd, tmp = tempfile.mkstemp(dir=PUBLIC)
@@ -136,4 +195,6 @@ def build():
     print("FAST_HOME_BUILT", "bytes:",len(result.encode()),"localized assets:",len(mapping))
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--warm", action="store_true")
+    build(parser.parse_args().warm)
