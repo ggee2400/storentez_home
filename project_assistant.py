@@ -37,7 +37,7 @@ def enabled():
     return bool(os.getenv("GEMINI_API_KEY", "").strip())
 
 def model_name():
-    return os.getenv("GEMINI_MODEL", DEFAULT_MODEL).removeprefix("models/") if hasattr(str, "removeprefix") else re.sub(r"^models/", "", os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
+    return re.sub(r"^models/", "", os.getenv("GEMINI_MODEL", DEFAULT_MODEL).strip())
 
 def error(message, status=400):
     return jsonify(error=message), status
@@ -159,7 +159,7 @@ def project_assistant():
         # Do not expose credentials or provider response content.
         if action == "summary":
             return jsonify(mode="guided", reply=local_summary(messages))
-        return error("Gemini is temporarily unavailable. Please retry or finish your enquiry.", 503)
+        return jsonify(mode="guided", reply="Live AI is temporarily unavailable. " + guided_reply(messages))
 
 def notify_team(reference, name, email, summary):
     host, recipient = os.getenv("SMTP_HOST"), os.getenv("AI_ENQUIRY_EMAIL")
