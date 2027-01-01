@@ -42,3 +42,21 @@ if(panel){
     document.addEventListener('visibilitychange',start);
   }
 }
+
+const faqAnswers={
+  'What does Storentez do?':'Storentez Limited develops websites, custom software, web applications, automation systems and digital solutions for businesses.',
+  'Can you build a custom website?':'Yes. We build responsive custom websites, including business sites, content management systems and ecommerce stores.',
+  'Can you integrate my existing systems?':'Yes. We can assess your existing tools, APIs and workflows and design integrations around your requirements.',
+  'How much does a project cost?':'Project costs depend on scope, complexity and support needs. Contact us for a tailored quote.',
+  'Do you provide ongoing support?':'We can discuss maintenance, hosting, updates and technical support as part of your project or a separate support agreement.'
+};
+document.querySelectorAll('[data-framer-name="question"]').forEach((question,index)=>{
+  const answerText=faqAnswers[question.textContent.trim()];if(!answerText)return;
+  const card=question.parentElement,wrap=card.parentElement;
+  const answer=document.createElement('div');answer.className='stz-faq-answer';answer.id='stz-faq-answer-'+index;answer.textContent=answerText;answer.hidden=true;
+  card.append(answer);card.classList.add('stz-faq-card');wrap.classList.add('stz-faq-wrap');
+  question.setAttribute('role','button');question.setAttribute('aria-controls',answer.id);question.setAttribute('aria-expanded','false');
+  const setOpen=open=>{answer.hidden=!open;question.setAttribute('aria-expanded',String(open));card.toggleAttribute('data-stz-open',open)};
+  question.addEventListener('click',()=>setOpen(answer.hidden));
+  question.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();question.click()}});
+});
