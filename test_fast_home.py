@@ -24,6 +24,11 @@ class FastHomeTest(unittest.TestCase):
                 self.assertIsNotNone(soup.select_one('script[src="/_assets/showcase/fast-home.mjs"]'))
                 self.assertTrue(soup.select('img[loading="lazy"]'))
                 self.assertTrue(soup.select('img[fetchpriority="high"]'))
+                self.assertEqual(len(soup.select("[data-stz-veins] .stz-vein-svg")),6)
+                self.assertEqual(len(soup.select(".stz-vein-track")),6)
+                self.assertEqual(len(soup.select(".stz-vein-pulse[pathLength=\"100\"]")),6)
+                self.assertEqual(len(soup.select(".stz-vein-pulse[data-reverse]")),5)
+                self.assertIsNotNone(soup.select_one("#stz-integration-vein-style"))
                 self.assertTrue(list(builder.PUBLIC.glob("*")))
                 for file in builder.PUBLIC.iterdir():
                     self.assertRegex(file.name,r"^[a-f0-9]{32}\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?)$")
