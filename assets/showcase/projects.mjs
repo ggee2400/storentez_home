@@ -48,6 +48,7 @@ class ProjectShowcase extends HTMLElement {
 
   disconnectedCallback() {
     this.observer?.disconnect();
+    clearTimeout(this.galleryCloseTimer);
     if (this.dialog?.open) this.dialog.close();
     this.unlockPage();
     document.removeEventListener('visibilitychange', this.onVisibility);
@@ -67,17 +68,25 @@ class ProjectShowcase extends HTMLElement {
         .project-card .cover-window,.project-card:hover .cover-window,.project-card:focus-visible .cover-window{position:static;width:100%;height:100%;transform:none;box-shadow:none;border-radius:0;display:grid;place-items:center}
         .project-card .cover-screen{width:100%;height:100%;object-fit:contain}
         .project-card{cursor:pointer}
-        .gallery-dialog{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:hidden;color:inherit}
-        .gallery-dialog::backdrop{background:rgba(247,249,252,.94);backdrop-filter:blur(18px)}
-        .gallery-scroll{width:100%;height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:clamp(12px,3vw,42px) clamp(12px,3vw,48px) calc(100px + env(safe-area-inset-bottom));touch-action:pan-y}
-        .gallery-grid{max-width:1700px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(14px,2.5vw,36px);align-items:center}
-        .gallery-image{grid-column:span 2;display:block;width:100%;height:auto;object-fit:contain;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none}
-        .gallery-image[data-kind="preview"]{grid-column:2 / span 2}
-        .gallery-image[data-kind^="mobile"]{grid-column:span 2;max-width:460px;justify-self:center}
-        .gallery-close{position:fixed;z-index:2;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 23px;min-height:48px;border:0;border-radius:999px;background:#df292f;color:white;font-weight:650;box-shadow:0 9px 25px #b71b3240;white-space:nowrap}
-        .gallery-close svg{width:18px;height:18px}
-        .gallery-close:focus-visible{outline:2px solid #111;outline-offset:3px}
-        @media(max-width:750px){.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}.gallery-image,.gallery-image[data-kind="preview"]{grid-column:1 / -1}.gallery-image[data-kind^="mobile"]{grid-column:span 1;max-width:100%}.gallery-scroll{padding-top:16px}.gallery-close{bottom:calc(16px + env(safe-area-inset-bottom))}}
+        .gallery-dialog{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:hidden;color:inherit;--gallery-ease:cubic-bezier(.19,1,.22,1);--return-x:0px;--return-y:0px;--return-scale:.2}
+        .gallery-dialog::backdrop{background:transparent;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition:backdrop-filter .46s ease,-webkit-backdrop-filter .46s ease}
+        .gallery-dialog[data-state="open"]::backdrop{backdrop-filter:blur(32px) saturate(.75);-webkit-backdrop-filter:blur(32px) saturate(.75)}
+        .gallery-scroll{width:100%;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:clamp(18px,4vw,58px) clamp(12px,4vw,60px) calc(118px + env(safe-area-inset-bottom));touch-action:pan-y;background:transparent;transform-origin:50% 50%;transform:translate3d(var(--return-x),var(--return-y),0) scale(var(--return-scale));opacity:0;transition:transform .62s var(--gallery-ease),opacity .34s ease;will-change:transform,opacity}
+        .gallery-dialog[data-state="open"] .gallery-scroll{transform:translate3d(0,0,0) scale(1);opacity:1}
+        .gallery-dialog[data-state="closing"] .gallery-scroll{transition:transform .46s cubic-bezier(.55,.02,.72,.4),opacity .35s ease}
+        .gallery-grid{width:min(100%,1200px);margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:clamp(24px,4vw,62px);background:transparent;border:0;box-shadow:none}
+        .gallery-image{display:block;flex:none;width:100%;height:auto;max-width:100%;object-fit:contain;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+        .gallery-image[data-kind^="mobile"]{width:min(100%,470px)}
+        .gallery-close{position:fixed;z-index:2;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate3d(-50%,18px,0) scale(.82);opacity:0;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 25px;min-height:50px;border:0;border-radius:999px;background:linear-gradient(158deg,#ff8c91a8 0%,#fa424fd9 33%,#dc172de8 75%,#b80e2bdd 100%);color:white;font-weight:650;letter-spacing:-.015em;box-shadow:inset 0 2px 3px #ffffff85,inset 0 -3px 5px #940d354d,0 10px 30px #b71b3240,0 2px 7px #ad16352b;backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);white-space:nowrap;transition:transform .55s var(--gallery-ease),opacity .28s ease,box-shadow .22s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
+        .gallery-close::before{content:"";position:absolute;z-index:-1;inset:1px 3px auto;height:48%;border-radius:999px;background:linear-gradient(180deg,#ffffff66,#ffffff00);pointer-events:none}
+        .gallery-dialog[data-state="open"] .gallery-close{transform:translate3d(-50%,0,0) scale(1);opacity:1}
+        .gallery-dialog[data-state="open"] .gallery-close:hover{transform:translate3d(-50%,-2px,0) scale(1.04)}
+        .gallery-dialog[data-state="open"] .gallery-close:active{transform:translate3d(-50%,2px,0) scale(.94);transition:transform .14s ease}
+        .gallery-dialog[data-state="closing"] .gallery-close{transform:translate3d(-50%,18px,0) scale(.82);opacity:0}
+        .gallery-close svg{width:18px;height:18px;flex:none}
+        .gallery-close:focus-visible{outline:2px solid #fff;outline-offset:4px}
+        @media(max-width:750px){.gallery-scroll{padding:20px 12px calc(110px + env(safe-area-inset-bottom))}.gallery-grid{gap:28px}.gallery-image[data-kind^="mobile"]{width:min(100%,370px)}.gallery-close{bottom:calc(16px + env(safe-area-inset-bottom))}}
+        @media(prefers-reduced-motion:reduce){.gallery-scroll,.gallery-close,.gallery-dialog::backdrop{transition:none!important;transform:none!important}.gallery-close{transform:translateX(-50%)!important}}
       </style>
       <section class="showcase" aria-labelledby="project-heading">
         <header>
@@ -109,8 +118,15 @@ class ProjectShowcase extends HTMLElement {
     this.galleryGrid = root.querySelector('.gallery-grid');
     this.galleryScroll = root.querySelector('.gallery-scroll');
     this.closeButton = root.querySelector('.gallery-close');
-    this.closeButton.addEventListener('click', () => this.dialog.close());
-    this.dialog.addEventListener('close', () => { this.unlockPage(); this.galleryGrid.replaceChildren(); this.returnFocus?.focus({preventScroll:true}); });
+    this.closeButton.addEventListener('click', () => this.closeGallery());
+    this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.closeGallery(); });
+    this.dialog.addEventListener('close', () => {
+      clearTimeout(this.galleryCloseTimer);
+      this.dialog.dataset.state = 'idle';
+      this.unlockPage();
+      this.galleryGrid.replaceChildren();
+      if (this.isConnected) this.returnFocus?.focus({preventScroll:true});
+    });
     this.cards.forEach((card,i) => { const img = card.querySelector('.cover-screen'); img.addEventListener('error', () => { img.src = `${galleryBase}${projects[i].slug}-1.webp`; }, {once:true}); });
     root.addEventListener('click', event => this.click(event));
     root.addEventListener('keydown', event => this.keydown(event));
@@ -148,10 +164,36 @@ class ProjectShowcase extends HTMLElement {
       img.src = src; return img;
     }));
     this.previousOverflow = [document.documentElement.style.overflow,document.body.style.overflow];
+    this.dialog.dataset.state = 'opening';
+    this.setGalleryOrigin(card);
     this.dialog.showModal();
     document.documentElement.style.overflow = 'hidden'; document.body.style.overflow = 'hidden';
     this.galleryScroll.scrollTop = 0;
     this.closeButton.focus({preventScroll:true});
+    // Flush the starting state so the gallery expands out of the selected card.
+    this.galleryScroll.getBoundingClientRect();
+    this.dialog.dataset.state = 'open';
+  }
+
+  setGalleryOrigin(card) {
+    const rect = card?.getBoundingClientRect();
+    const width = window.innerWidth, height = window.innerHeight;
+    const x = rect ? Math.max(0,Math.min(width,rect.left + rect.width / 2)) : width / 2;
+    const y = rect ? Math.max(0,Math.min(height,rect.top + rect.height / 2)) : height / 2;
+    const scale = rect ? Math.max(.08,Math.min(.45,rect.width / width,rect.height / height)) : .2;
+    this.dialog.style.setProperty('--return-x', (x - width / 2) + 'px');
+    this.dialog.style.setProperty('--return-y', (y - height / 2) + 'px');
+    this.dialog.style.setProperty('--return-scale', String(scale));
+  }
+
+  closeGallery() {
+    if (!this.dialog.open || this.dialog.dataset.state === 'closing') return;
+    if (reducedMotion.matches) { this.dialog.close(); return; }
+    this.setGalleryOrigin(this.returnFocus);
+    this.dialog.dataset.state = 'closing';
+    this.galleryCloseTimer = setTimeout(() => {
+      if (this.dialog.open) this.dialog.close();
+    }, 470);
   }
 
   unlockPage() {
