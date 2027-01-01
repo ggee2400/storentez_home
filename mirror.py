@@ -1,4 +1,6 @@
 import re
+import os
+import tempfile
 import json
 import time
 import hashlib
@@ -28,18 +30,18 @@ HEADERS = {
 }
 
 CDN_PATTERN = re.compile(
-    r"""https://framerusercontent\.com/[^\s"'<>(),\\]+"""
+    r"""https://framerusercontent\.com/[^\s"'`<>(),\\]+"""
 )
 
 REL_PATTERN = re.compile(
     r"""["']((?:\.{1,2}/)[^"']+\.(?:mjs|js|css|json|svg|wasm|woff2?|png|webp|jpg)(?:\?[^"']*)?)["']"""
 )
 
-def fetch(url):
+def fetch(url, timeout=(15, 90)):
     response = requests.get(
         url,
         headers=HEADERS,
-        timeout=(15, 90)
+        timeout=timeout
     )
 
     if response.status_code != 404:
@@ -101,7 +103,7 @@ def rewrite_assets(text):
         CDN + "/", "/_assets/"
     )
 
-def download_asset(url):
+def download_asset(url, timeout=(15, 90)):
     try:
         target = asset_path(url)
 
@@ -109,7 +111,7 @@ def download_asset(url):
             data = target.read_bytes()
             content_type = ""
         else:
-            response = fetch(url)
+            response = fetch(url, timeout=timeout)
 
             if response.status_code == 404:
                 raise RuntimeError("Asset not found")
@@ -136,7 +138,15 @@ def download_asset(url):
             data = rewrite_assets(text).encode("utf-8")
 
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        fd, temporary = tempfile.mkstemp(dir=target.parent, prefix='.asset-')
+        try:
+            with os.fdopen(fd, 'wb') as output:
+                output.write(data)
+            os.chmod(temporary, 0o644)
+            os.replace(temporary, target)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
 
         return dependencies, None
 
