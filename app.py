@@ -15,6 +15,8 @@ app.url_map.strict_slashes = False
 from contact_inbox import contact
 app.config['MAX_CONTENT_LENGTH'] = 32 * 1024 * 1024
 app.register_blueprint(contact)
+from project_assistant import assistant
+app.register_blueprint(assistant)
 
 mimetypes.add_type("application/javascript", ".mjs")
 mimetypes.add_type("application/javascript", ".js")
