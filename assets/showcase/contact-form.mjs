@@ -15,7 +15,7 @@ if (/^\/contact\/?$/.test(location.pathname)) {
   const busy = new WeakSet();
   const field = (form, placeholder) => form.querySelector('[placeholder="' + placeholder + '"]');
   const style = document.createElement('style');
-  style.textContent = '.stz-attach{display:flex;flex-direction:column;gap:8px;width:100%;font:inherit;color:#20232b}.stz-attach strong{font-size:15px;font-weight:600}.stz-attach input{font:inherit;max-width:100%;width:100%;padding:12px;border:1px dashed #cbd5e1;border-radius:12px;background:transparent;color:inherit;box-sizing:border-box}.stz-attach input::file-selector-button{background:#eaf2ff;color:#1b58b5;border:0;border-radius:8px;padding:8px 12px;margin-right:10px;cursor:pointer;font:inherit}.stz-attach small{font-size:12px;color:#626a79}.stz-contact-status{font-size:14px;line-height:1.45;overflow-wrap:anywhere}.stz-contact-status[data-error=true]{color:#b42318}.stz-contact-status[data-error=false]{color:#087a43}';
+  style.textContent = '.stz-attach{display:flex;align-items:center;gap:10px;width:100%;min-width:0;font:inherit;color:#20232b}.stz-attach input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}.stz-attach-trigger{flex:none;width:42px;height:42px;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#fafafa,#edf0f3);color:#111;cursor:pointer;transition:background .25s,transform .25s}.stz-attach-trigger:hover{background:#e3e7ed;transform:translateY(-2px)}.stz-attach-trigger:focus-visible{outline:2px solid #7365ad;outline-offset:3px}.stz-attach-trigger svg{width:21px;height:21px}.stz-attach-trigger:disabled{opacity:.5;cursor:default}.stz-contact-status{font-size:13px;line-height:1.45;overflow-wrap:anywhere;min-width:0}.stz-contact-status[data-error=true]{color:#b42318}.stz-contact-status[data-error=false]{color:#087a43}.stz-contact-status:empty{display:none}';
   document.head.append(style);
   function enhance(form) {
     const message = field(form, 'Enter message');
@@ -31,23 +31,27 @@ if (/^\/contact\/?$/.test(location.pathname)) {
     if (form.querySelector('.stz-attach')) return;
     const submit = form.querySelector('button[type=submit]');
     if (!submit) return;
-    const label = document.createElement('label');
+    const label = document.createElement('div');
     label.className = 'stz-attach';
-    label.innerHTML = '<strong>Attachments (optional)</strong><input type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.webp,.zip" aria-label="Project attachments"><small>Up to 3 files, 10 MB each. Documents, images and ZIP files.</small><span class="stz-contact-status" role="status" aria-live="polite"></span>';
+    label.innerHTML = '<button class="stz-attach-trigger" type="button" aria-label="Attach files (up to 3, 10 MB each)" title="Attach files"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 1 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><input type="file" tabindex="-1" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.webp,.zip" aria-label="Project attachments"><span class="stz-contact-status" role="status" aria-live="polite"></span>';
+    const picker=label.querySelector('input');
+    label.querySelector('button').onclick=()=>picker.click();
     const anchor = [...form.children].find(node => node.contains(submit));
     form.insertBefore(label,anchor || null);
     label.querySelector('input').addEventListener('change', event => {
       const files = [...event.target.files];
       const status = label.querySelector('.stz-contact-status');
       const error = files.length > 3 || files.some(f => f.size > 10*1024*1024);
-      event.target.setCustomValidity(error ? 'Choose up to 3 files, 10 MB each.' : '');
+      event.target.setCustomValidity('');
+      if(error)event.target.value='';
       status.dataset.error = String(error);
       status.textContent = error ? 'Choose up to 3 files, 10 MB each.' : files.map(f=>f.name).join(' · ');
     });
   }
-  const scan = () => document.querySelectorAll(selector).forEach(enhance);
+  let scheduled=false;
+  const scan = () => { scheduled=false;document.querySelectorAll(selector).forEach(enhance); };
   scan();
-  const observer = new MutationObserver(scan);
+  const observer = new MutationObserver(()=>{if(!scheduled){scheduled=true;requestAnimationFrame(scan)}});
   observer.observe(document.body,{childList:true,subtree:true});
   // Capture before the mirrored Framer form can submit to its original destination.
   document.addEventListener('submit', async event => {
@@ -60,6 +64,8 @@ if (/^\/contact\/?$/.test(location.pathname)) {
     const status = form.querySelector('.stz-contact-status');
     const submit = form.querySelector('button[type=submit]');
     const input = form.querySelector('.stz-attach input');
+    if(!status||!input||!submit)return;
+    const attachButton=form.querySelector('.stz-attach-trigger');
     const payload = new FormData();
     for (const [key,placeholder] of [['name','Full name'],['email','Email address'],['company','Company name'],['phone','Phone number'],['message','Enter message']]) {
       payload.append(key,field(form,placeholder)?.value || '');
@@ -67,7 +73,7 @@ if (/^\/contact\/?$/.test(location.pathname)) {
     payload.append('project',project?.slug || '');
     payload.append('website',form.querySelector('input[name=website]')?.value || '');
     for (const file of input.files) payload.append('attachments',file);
-    busy.add(form); loading(submit,true);
+    busy.add(form); loading(submit,true); attachButton.disabled=true;
     status.dataset.error = 'false'; status.textContent = 'Sending your message…';
     try {
       const response = await fetch('/api/contact',{method:'POST',body:payload,credentials:'same-origin',headers:{Accept:'application/json'}});
@@ -80,7 +86,7 @@ if (/^\/contact\/?$/.test(location.pathname)) {
       }
     } catch (error) {
       status.dataset.error = 'true'; status.textContent = error.message || 'Please try again.';
-    } finally { busy.delete(form); loading(submit,false); }
+    } finally { busy.delete(form); loading(submit,false); attachButton.disabled=false; }
   },true);
 }
 
