@@ -17,10 +17,10 @@ if(panel){
   const heading=panel.querySelector('.framer-1x7gyf3 p');
   const services=[
     ['CRM & business systems','Manage customer records, sales pipelines and internal operations through one connected system.'],
-    ['Custom software solutions','Build software around your business needs and connect the tools your team uses.'],
-    ['Business automation','Simplify client communication, project tracking and approvals with tailored business workflows.'],
-    ['Content management systems','Publish content, manage your website and update business information through a flexible CMS.'],
-    ['Website redesign','Modernize your website with intuitive user experiences and a responsive, maintainable interface.']
+    ['Custom software solutions','Connect your teams, tasks and reporting tools to reduce fragmented business processes.'],
+    ['Workflow automation','Simplify client communication, project tracking and approvals with tailored business workflows.'],
+    ['Content management systems','Modernize your website with intuitive user experiences and a responsive, maintainable interface.'],
+    ['Website redesign','Publish content, manage your website and update business information through a flexible CMS.']
   ];
   if(description&&heading&&cards.length===services.length){
     function choose(index){
@@ -33,5 +33,12 @@ if(panel){
       card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(i)}});
     });
     choose(0);
+    let active=0,timer,visible=false;
+    const stop=()=>clearInterval(timer);
+    const start=()=>{stop();if(visible&&!document.hidden&&!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>{active=(active+1)%services.length;choose(active)},4500)};
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;start()});observer.observe(panel);
+    panel.addEventListener('pointerenter',stop);panel.addEventListener('pointerleave',start);panel.addEventListener('focusin',stop);panel.addEventListener('focusout',e=>{if(!panel.contains(e.relatedTarget))start()});
+    cards.forEach((card,i)=>card.addEventListener('click',()=>{active=i;stop()}));
+    document.addEventListener('visibilitychange',start);
   }
 }
