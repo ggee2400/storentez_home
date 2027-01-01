@@ -9,7 +9,7 @@ window.addEventListener('click', event => {
   const anchor = event.composedPath().find(node => node instanceof HTMLAnchorElement);
   if (!anchor || anchor.download || (anchor.target && anchor.target !== '_self')) return;
   const url = new URL(anchor.href, location.href);
-  if (url.origin !== location.origin || !/^\/blog(?:\/|$)/.test(url.pathname)) return;
+  if (url.origin !== location.origin || !/^\/(?:blog|contact|waitlist)(?:\/|$)/.test(url.pathname)) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   location.assign(url.href);
