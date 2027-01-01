@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Comment
 from blog_pages import _reveal, _absolute_links, render_blog
+from site_motion import collect_loops, attach_loops, attach_motion_script, remove_error_navigation
 from mirror import ROOT, SITE, CDN, asset_path, download_asset
 
 PUBLIC = ROOT / "fast-public"
@@ -34,7 +35,7 @@ STYLE = """
 @media(min-width:810px){.stz-fast-menu{display:none!important}}
 [data-framer-name="Avatar Image"][role="button"]{cursor:pointer}
 [data-framer-name="Avatar Image"][role="button"]:focus-visible{outline:2px solid #5235ef;outline-offset:4px}
-@media(prefers-reduced-motion:no-preference){[data-framer-name="Hero Section"]{animation:stz-fast-in .3s ease-out}@keyframes stz-fast-in{from{opacity:.85}to{opacity:1}}}
+
 """
 
 def optimized_media(data, suffix, brand=None):
@@ -96,6 +97,9 @@ def build(warm=False, route="/", output=None, shared=None):
     runtime = route == "/power-ups"
     raw = render_blog(source, route, SITE / "blog") if is_blog else source.read_text(encoding="utf-8")
     soup = BeautifulSoup(raw, "html.parser")
+    if not runtime:
+        original = BeautifulSoup(source.read_text(encoding="utf-8"), "html.parser") if is_blog else soup
+        captured_loops = collect_loops(original)
     if not runtime and not is_blog:
         for script in list(soup.find_all("script")):
             if script.get("id") == "storentez-cta-v2" or script.get("type") == "application/ld+json":
@@ -140,6 +144,12 @@ def build(warm=False, route="/", output=None, shared=None):
         soup.body.append(script)
     elif is_blog:
         _absolute_links(soup, route)
+    if not is_blog:
+        remove_error_navigation(soup, runtime=runtime)
+    if not runtime:
+        attach_loops(soup, captured_loops)
+        if not is_blog:
+            attach_motion_script(soup)
     hero = soup.select_one('[data-framer-name="Hero Section"]') or soup.select_one("section")
     for img in soup.find_all("img"):
         critical = bool(hero and hero in img.parents) or img.get("alt") == "Storentez" and any(p.name == "header" for p in img.parents)
