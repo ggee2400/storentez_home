@@ -2,6 +2,11 @@ import { projects } from './project-types.mjs';
 import './contact-form.mjs';
 import './countries.mjs';
 import './ai-experience.mjs';
+
+// Keep the error page out of every responsive footer, including the classic runtime.
+const footerVisibility=document.createElement('style');
+footerVisibility.textContent='.framer-1v5990x{display:none!important}';
+document.head.append(footerVisibility);
  
 // A full document navigation keeps the blog independent of Framer's CMS router.
 window.addEventListener('click', event => {
