@@ -1,6 +1,7 @@
 import { projects } from './project-types.mjs';
 import './contact-form.mjs';
 import './countries.mjs';
+import './ai-experience.mjs';
  
 // A full document navigation keeps the blog independent of Framer's CMS router.
 window.addEventListener('click', event => {
@@ -105,7 +106,7 @@ class ProjectShowcase extends HTMLElement {
       <section class="showcase" aria-labelledby="project-heading">
         <header>
           <h2 id="project-heading">Types of projects we build</h2>
-          <p>Explore dashboards, websites, and mobile experiences we can build for your business.</p>
+          <p>Explore dashboards, websites, AI-enabled platforms and mobile experiences we can build for your business.</p>
         </header>
         <div class="track" aria-label="Project types" aria-roledescription="carousel">
           ${projects.map((project, i) => `
