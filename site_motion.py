@@ -93,3 +93,61 @@ def attach_loops(soup, loops):
 def attach_motion_script(soup):
     tag = soup.new_tag("script", type="module", src="/_assets/showcase/site-motion.mjs")
     soup.body.append(tag)
+
+
+# Original SVG Path Shimmer files and direction from the captured home module.
+VEINS = (
+    ("framer-1ofnu4y-container", "6NkkVQcDWJSAuhcggjC7jf46HU", False),
+    ("framer-se1vy1-container", "Rq6dk3tZvSFdOdWVUHCqR9bbinw", True),
+    ("framer-8kqejq-container", "tY4igrqHQkt9DtMR5Wlz8d3iAA", True),
+    ("framer-vuordy-container", "juNnTJb4XhIwb2Zm1MqO2UMjhM", True),
+    ("framer-hgyyj3-container", "UAjP2h0lT2nZg3OKnZgPEnLtc", True),
+    ("framer-4j6m4t-container", "cQtObXMqoOENBJFNHvGo8HO2w", True),
+)
+VEIN_CSS = """
+.stz-vein-svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+.stz-vein-pulse{opacity:0;stroke-dasharray:30 100;stroke-dashoffset:160}
+.stz-vein-pulse[data-reverse]{stroke-dashoffset:30}
+@keyframes stz-vein-forward{0%{stroke-dashoffset:160}86.9565%,100%{stroke-dashoffset:30}}
+@keyframes stz-vein-reverse{0%{stroke-dashoffset:30}86.9565%,100%{stroke-dashoffset:160}}
+@media(prefers-reduced-motion:no-preference){
+[data-stz-veins] .stz-vein-pulse{opacity:1;animation:stz-vein-forward 2.3s cubic-bezier(.95,.04,.44,1) infinite;animation-play-state:paused}
+[data-stz-veins] .stz-vein-pulse[data-reverse]{animation-name:stz-vein-reverse}
+[data-stz-veins][data-stz-veins-playing] .stz-vein-pulse{animation-play-state:running}
+}
+@media(max-width:809.98px){
+[data-stz-veins]{display:flex!important;min-height:72px;overflow:visible!important}
+[data-stz-veins]>.framer-1ofnu4y-container,[data-stz-veins]>.framer-se1vy1-container,[data-stz-veins]>.framer-8kqejq-container,[data-stz-veins]>.framer-vuordy-container,[data-stz-veins]>.framer-hgyyj3-container,[data-stz-veins]>.framer-4j6m4t-container{display:block!important;position:absolute;inset:0}
+}
+"""
+
+def attach_integration_veins(soup):
+    from bs4 import BeautifulSoup
+    for group in soup.select('[data-framer-name="SVG Path"]'):
+        if not group.select_one(".framer-1ofnu4y-container"):
+            continue
+        group["data-stz-veins"] = ""
+        group["aria-hidden"] = "true"
+        for cls, file, reverse in VEINS:
+            slot = group.select_one("." + cls)
+            if slot is None:
+                raise ValueError("Missing original integration path: " + cls)
+            source = asset_path(CDN + "/assets/" + file + ".svg")
+            original = BeautifulSoup(source.read_text(encoding="utf-8"),"html.parser")
+            root = original.find("svg")
+            path = original.find("path")
+            if root is None or path is None or not path.get("d"):
+                raise ValueError("Invalid captured integration SVG: " + file)
+            viewbox = root.get("viewbox") or "0 0 " + root["width"] + " " + root["height"]
+            svg = soup.new_tag("svg", attrs={"xmlns":"http://www.w3.org/2000/svg","viewBox":viewbox,"class":"stz-vein-svg","preserveAspectRatio":"xMidYMid meet","aria-hidden":"true","focusable":"false"})
+            common = {"d":path["d"],"fill":"none","stroke-width":path.get("stroke-width","1.5"),"stroke-linecap":path.get("stroke-linecap","round"),"stroke-linejoin":path.get("stroke-linejoin","round")}
+            svg.append(soup.new_tag("path", attrs={**common,"stroke":"rgba(82,53,239,0.2)","class":"stz-vein-track"}))
+            pulse = soup.new_tag("path", attrs={**common,"stroke":"var(--token-0ebb4cb9-ebaa-4615-a594-9cba57efb1be, #5235ef)","pathLength":"100","class":"stz-vein-pulse"})
+            if reverse:
+                pulse["data-reverse"] = ""
+            svg.append(pulse)
+            slot.clear()
+            slot.append(svg)
+        style = soup.new_tag("style", id="stz-integration-vein-style")
+        style.string = VEIN_CSS
+        soup.head.append(style)
