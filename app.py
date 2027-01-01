@@ -1,6 +1,6 @@
 from flask import (
     Flask, send_file, request,
-    abort, jsonify
+    abort, jsonify, redirect
 )
 
 import mimetypes
@@ -135,7 +135,13 @@ def serve_asset(name):
             ".wasm", ".framercms", ".mp4", ".webm", ".txt", ".map"
         } or len(url) > 2000:
             abort(404)
-        if not fetch_missing_asset(url, target):
+        if target.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".ico", ".woff", ".woff2", ".mp4", ".webm"}:
+            # For an uncached image or font, let the browser use the original CDN
+            # instead of holding a Gunicorn thread on a remote download.
+            response = redirect(url, code=302)
+            response.headers["Cache-Control"] = "public, max-age=60"
+            return response
+        if target.suffix.lower() == ".map" or not fetch_missing_asset(url, target):
             abort(404)
 
     # Framer may request distinct byte ranges using its own query protocol.
