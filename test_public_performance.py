@@ -22,7 +22,8 @@ class PublicPerformanceTest(unittest.TestCase):
         with self.client.get("/_assets/showcase/projects.mjs",headers={"Accept-Encoding":"gzip"}) as asset:
             self.assertEqual(asset.status_code,200)
             self.assertEqual(asset.headers.get("Content-Encoding"),"gzip")
-            self.assertIn("max-age=3600",asset.headers["Cache-Control"])
+            self.assertIn("max-age=0",asset.headers["Cache-Control"])
+            self.assertIn("no-cache",asset.headers["Cache-Control"])
         with self.client.get("/api/project-assistant") as api:
             self.assertEqual(api.headers["Cache-Control"],"no-store")
             self.assertNotIn("Content-Encoding",api.headers)
