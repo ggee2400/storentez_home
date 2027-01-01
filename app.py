@@ -215,6 +215,8 @@ def serve_page(path):
         abort(404)
 
     if target.is_file():
+        if path.strip("/") == "404":
+            return not_found_page()
         if path.strip("/") and request.args.get("classic") != "1":
             fast_dir = ROOT / "fast-pages"
             optimized = (fast_dir / target.relative_to(SITE)).resolve()
@@ -229,13 +231,16 @@ def serve_page(path):
             )
         return public_file(target, mimetype="text/html", max_age=0)
 
-    custom_404 = SITE / "404" / "index.html"
+    return not_found_page()
 
+def not_found_page():
+    optimized = ROOT / "fast-pages" / "404" / "index.html"
+    custom_404 = optimized if optimized.is_file() else SITE / "404" / "index.html"
     if custom_404.is_file():
-        return send_file(
-            custom_404, mimetype="text/html"
-        ), 404
-
+        response = public_file(custom_404, mimetype="text/html", max_age=0)
+        response.status_code = 404
+        response.headers["Cache-Control"] = "no-store"
+        return response
     abort(404)
 
 if __name__ == "__main__":
