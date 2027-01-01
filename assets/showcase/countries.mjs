@@ -26,7 +26,7 @@ const countries = [{"code":"sa","name":"Saudi Arabia","src":"data:image/svg+xml,
 
 if (location.pathname === '/' || location.pathname === '/index.html') {
   const style = document.createElement('style');
-  style.textContent = '[data-framer-name="Client Section"] > :not(storentez-countries){display:none!important} [data-framer-name="Client Section"] > storentez-countries{display:block!important;width:100%}';
+  style.textContent = '[data-framer-name="Client Section"] > :not(storentez-countries){display:none!important} [data-framer-name="Client Section"] > storentez-countries{display:block!important;width:100%;max-width:100%;min-width:0;overflow:hidden;contain:inline-size}';
   document.head.append(style);
   class StorentezCountries extends HTMLElement {
     connectedCallback() {
@@ -34,7 +34,7 @@ if (location.pathname === '/' || location.pathname === '/index.html') {
       const root=this.attachShadow({mode:'open'});
       const styles=document.createElement('style');
       styles.textContent=`
-        :host{display:block;width:100%;font-family:Inter,Arial,sans-serif;color:#262c39}
+        :host{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;contain:inline-size;font-family:Inter,Arial,sans-serif;color:#262c39}
         *{box-sizing:border-box}
         .viewport{width:min(100%,1200px);margin:0 auto;overflow:hidden;padding:18px 0;mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 8%,#000 92%,transparent)}
         .track{display:flex;width:max-content;animation:country-flow 34s linear infinite;will-change:transform}
