@@ -182,7 +182,6 @@ const imageURL = (project, index, dark = false, portrait = false) => `${galleryB
 const wrap = index => (index + projects.length) % projects.length;
 const arrow = direction => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="${direction < 0 ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const openIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 18 18 6M8 6h10v10" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const closeIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg>';
 
 function darkPreviewIndices(count) {
   const indices = Array.from({length: count}, (_, i) => i);
@@ -209,7 +208,7 @@ class ProjectShowcase extends HTMLElement {
     this.observer.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
     clearInterval(this.timer);
-    this.dialog.close();
+    this.closeGallery();
   }
 
   mount() {
@@ -226,7 +225,7 @@ class ProjectShowcase extends HTMLElement {
         </header>
         <div class="track" aria-label="Project types" aria-roledescription="carousel">
           ${projects.map((project, i) => `
-            <button type="button" class="project-card" data-project="${i}" data-metal="${project.slug}" data-slot="off" aria-label="View ${project.title} concept gallery">
+            <button type="button" class="project-card" data-project="${i}" data-metal="${project.slug}" data-slot="off" aria-label="Preview ${project.title}" aria-controls="project-previews" aria-expanded="false">
               <div class="cover"><span class="cover-window"><img class="cover-screen" src="${imageURL(project, 0)}" width="1320" height="880" alt="" loading="lazy" decoding="async"></span><img class="cover-art" src="${galleryBase}${project.slug}-art.webp" alt="" loading="lazy" decoding="async"></div>
               <div class="card-body">
                 <div><h3>${project.title}</h3><p>${project.detail}</p></div>
@@ -240,28 +239,14 @@ class ProjectShowcase extends HTMLElement {
           <div class="dots" aria-label="Select project">${projects.map((project, i) => `<button type="button" data-select="${i}" aria-label="${project.title}"></button>`).join('')}</div>
           <button type="button" class="icon" data-move="1" aria-label="Next project">${arrow(1)}</button>
         </div>
-      </section>
-      <dialog aria-labelledby="gallery-title">
-        <div class="gallery">
-          <div class="gallery-top"><h2 id="gallery-title"></h2><button type="button" class="icon close" aria-label="Close gallery" autofocus>${closeIcon}</button></div>
-          <div class="gallery-list"></div>
-        </div>
-      </dialog>`;
+        <div id="project-previews" class="gallery-list" role="region" tabindex="-1" hidden></div>
+      </section>`;
     this.track = root.querySelector('.track');
-    this.dialog = root.querySelector('dialog');
     this.cards = [...root.querySelectorAll('[data-project]')];
     this.dots = [...root.querySelectorAll('[data-select]')];
-    this.galleryTitle = root.querySelector('#gallery-title');
     this.galleryList = root.querySelector('.gallery-list');
     root.addEventListener('click', event => this.click(event));
     root.addEventListener('keydown', event => this.keydown(event));
-    this.dialog.addEventListener('close', () => {
-      this.galleryList.replaceChildren();
-      if (this.isConnected) this.opener?.focus({preventScroll: true});
-    });
-    this.dialog.addEventListener('click', event => {
-      if (event.target === this.dialog) this.dialog.close();
-    });
     root.querySelector('.showcase').addEventListener('focusin', () => this.stopAutoplay());
     this.watchSwipe();
     this.positionCards();
@@ -274,11 +259,15 @@ class ProjectShowcase extends HTMLElement {
     if ('project' in data) this.openGallery(Number(data.project), button);
     if ('move' in data) this.select(this.active + Number(data.move));
     if ('select' in data) this.select(Number(data.select));
-    if (button.classList.contains('close')) this.dialog.close();
   }
 
   keydown(event) {
-    if (this.dialog.open) return;
+    if (event.key === 'Escape' && this.opener) {
+      event.preventDefault();
+      this.closeGallery(true);
+      return;
+    }
+    if (event.target === this.galleryList) return;
     const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
     if (!step) return;
     event.preventDefault();
@@ -315,6 +304,7 @@ class ProjectShowcase extends HTMLElement {
 
   select(index, manual = true) {
     this.active = wrap(index);
+    if (this.opener && this.opener !== this.cards[this.active]) this.closeGallery();
     this.positionCards();
     if (manual) this.stopAutoplay();
   }
@@ -332,21 +322,33 @@ class ProjectShowcase extends HTMLElement {
   }
 
   openGallery(index, opener) {
-    this.opener = opener;
+    if (this.opener === opener) {
+      this.closeGallery();
+      return;
+    }
     this.select(index);
+    this.opener = opener;
+    opener.setAttribute('aria-expanded', 'true');
     const project = projects[index];
     const dark = darkPreviewIndices(project.views.length);
-    this.galleryTitle.textContent = project.title;
+    this.galleryList.setAttribute('aria-label', `${project.title} previews`);
     this.galleryList.innerHTML = project.views.map((name, i) => `
-      <figure class="preview">
-        <figcaption>${name}</figcaption>
-        <picture>
-          ${i >= 6 ? `<source media="(max-width: 600px)" srcset="${imageURL(project, i, dark.has(i), true)}" width="760" height="960">` : ''}
-          <img src="${imageURL(project, i, dark.has(i))}" alt="${project.title} concept: ${name}" width="1320" height="880" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">
-        </picture>
-      </figure>`).join('');
-    this.dialog.showModal();
-    this.dialog.scrollTop = 0;
+      <picture>
+        ${i >= 6 ? `<source media="(max-width: 600px)" srcset="${imageURL(project, i, dark.has(i), true)}" width="760" height="960">` : ''}
+        <img src="${imageURL(project, i, dark.has(i))}" alt="${project.title} concept: ${name}" width="1320" height="880" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">
+      </picture>`).join('');
+    this.galleryList.hidden = false;
+    this.galleryList.focus({preventScroll: true});
+    this.galleryList.scrollIntoView({block: 'start'});
+  }
+
+  closeGallery(restoreFocus = false) {
+    if (!this.opener) return;
+    this.opener.setAttribute('aria-expanded', 'false');
+    this.galleryList.hidden = true;
+    this.galleryList.replaceChildren();
+    if (restoreFocus) this.opener.focus();
+    this.opener = null;
   }
 
   stopAutoplay() {
@@ -356,7 +358,7 @@ class ProjectShowcase extends HTMLElement {
 
   refreshTimer() {
     clearInterval(this.timer);
-    if (this.autoplay && !document.hidden && this.inView && !this.dialog.open) {
+    if (this.autoplay && !document.hidden && this.inView) {
       this.timer = setInterval(() => this.select(this.active + 1, false), interval);
     }
   }

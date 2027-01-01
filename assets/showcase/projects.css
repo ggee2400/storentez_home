@@ -63,31 +63,13 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
 .dots button{display:grid;place-items:center;width:21px;height:27px;padding:0;border:0;background:transparent}
 .dots button::before{content:"";width:6px;height:6px;border-radius:10px;background:#a1a8b5;transition:width .25s,background .25s}
 .dots button[aria-current="true"]::before{width:17px;background:#546985}
-dialog{
-  width:min(1080px,calc(100% - 28px));max-height:calc(100% - 28px);padding:0;border:0;border-radius:29px;
-  color:#142032;background:#f0f3f8;box-shadow:0 20px 80px #1b2a4662;
-  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bbc5d3 transparent
+.gallery-list:not([hidden]){
+  display:grid;gap:clamp(16px,3vw,34px);max-width:1040px;
+  margin:clamp(25px,5vw,56px) auto 0;scroll-margin-top:96px
 }
-dialog::backdrop{background:#24334b85;backdrop-filter:blur(8px)}
-.gallery{
-  background:radial-gradient(ellipse at 84% 12%,#c7d5ed77,transparent 40%),
-    radial-gradient(ellipse at 8% 36%,#d2ddee8a,transparent 40%),
-    radial-gradient(ellipse at 94% 61%,#e2ddea88,transparent 43%),
-    radial-gradient(ellipse at 4% 89%,#d5e5ec95,transparent 40%),
-    linear-gradient(160deg,#fcfdff,#ecf1f7 34%,#f9fbff 68%,#f2f5f8)
-}
-.gallery-top{
-  position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:18px;
-  padding:15px clamp(15px,4vw,44px);background:#f7f9ffb3;backdrop-filter:blur(18px)
-}
-.gallery-top h2{font-size:clamp(20px,4vw,31px);letter-spacing:-.046em;font-weight:650}
-.gallery-top .close{background:#ffffffb8;color:#26384b}
-.gallery-top .close:hover{background:#dce5f0}
-.gallery-list{display:grid;gap:clamp(21px,4.4vw,46px);padding:15px clamp(15px,4vw,44px) clamp(25px,4vw,45px)}
-.preview{display:grid;gap:9px;min-width:0}
-.preview figcaption{font-size:14px;font-weight:620;color:#42516a}
-.preview picture{display:block;border-radius:19px;overflow:hidden;box-shadow:0 13px 28px #13254329}
-.preview img{display:block;width:100%;height:auto;object-fit:contain}
+.gallery-list:focus{outline:none}
+.gallery-list picture,.gallery-list img{display:block;width:100%}
+.gallery-list img{height:auto}
 @media(max-width:750px){
   .showcase{--card-width:74%;--gap:10px;padding:0 6px}
   header{margin-bottom:18px}
@@ -98,8 +80,7 @@ dialog::backdrop{background:#24334b85;backdrop-filter:blur(8px)}
   .controls{gap:4px}
   .dots{gap:0}
   .dots button{width:20px}
-  .preview picture{border-radius:13px}
-  .gallery-top .close{width:35px;height:35px}
+  .gallery-list{scroll-margin-top:72px}
 }
 @media(max-width:360px){.dots button{width:17px}.track{height:300px}.card-body p{font-size:11px}.open-icon{width:26px;height:26px}}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
