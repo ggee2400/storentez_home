@@ -1,0 +1,93 @@
+from flask import (
+    Flask, send_file, request,
+    abort, jsonify
+)
+
+import mimetypes
+from mirror import (
+    ROOT, SITE, CDN, asset_path,
+    page_path, download_asset
+)
+
+app = Flask(__name__, static_folder=None)
+app.url_map.strict_slashes = False
+
+mimetypes.add_type("application/javascript", ".mjs")
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("application/wasm", ".wasm")
+
+@app.route("/_assets/<path:name>")
+def serve_asset(name):
+
+    url = CDN + "/" + name
+
+    if request.query_string:
+        url += "?" + request.query_string.decode("ascii")
+
+    try:
+        target = asset_path(url)
+    except ValueError:
+        abort(404)
+
+    # Cache assets that are loaded dynamically by Framer.
+    if not target.is_file():
+        _, error = download_asset(url)
+
+        if error:
+            abort(404)
+
+    if not target.is_file():
+        abort(404)
+
+    mime = mimetypes.guess_type(str(target))[0]
+
+    return send_file(
+        target,
+        mimetype=mime or "application/octet-stream",
+        conditional=True
+    )
+
+@app.route("/_mirror/status")
+def status():
+    manifest = ROOT / "manifest.json"
+
+    if manifest.exists():
+        import json
+        return jsonify(json.loads(manifest.read_text()))
+
+    return jsonify({"status": "not captured"})
+
+@app.route("/", defaults={"path": ""})
+@app.route("/<path:path>")
+def serve_page(path):
+
+    try:
+        target = page_path(path)
+    except ValueError:
+        abort(404)
+
+    if target.is_file():
+        return send_file(target, mimetype="text/html")
+
+    custom_404 = SITE / "404" / "index.html"
+
+    if custom_404.is_file():
+        return send_file(
+            custom_404, mimetype="text/html"
+        ), 404
+
+    abort(404)
+
+if __name__ == "__main__":
+    print("\n===================================")
+    print("DRAFTR LOCAL WEBSITE")
+    print("http://127.0.0.1:5062")
+    print("===================================\n")
+
+    app.run(
+        host="127.0.0.1",
+        port=5062,
+        debug=False,
+        threaded=True
+    )
