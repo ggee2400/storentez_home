@@ -183,7 +183,6 @@ cat > "$CONF" <<EOF
 RewriteEngine On
 RewriteCond %{REQUEST_URI} !^/\\.well-known/(acme-challenge|pki-validation)/
 RewriteCond %{HTTPS} !=on
-RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
 RewriteRule ^ https://$DOMAIN%{REQUEST_URI} [R=301,L,NE]
 ProxyPreserveHost On
 ProxyPass /.well-known/acme-challenge/ !
