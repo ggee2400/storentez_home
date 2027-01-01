@@ -15,7 +15,7 @@ if (/^\/contact\/?$/.test(location.pathname)) {
   const busy = new WeakSet();
   const field = (form, placeholder) => form.querySelector('[placeholder="' + placeholder + '"]');
   const style = document.createElement('style');
-  style.textContent = '.stz-attach{display:flex;align-items:center;gap:10px;width:100%;min-width:0;font:inherit;color:#20232b}.stz-attach input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}.stz-attach-trigger{flex:none;width:42px;height:42px;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#fafafa,#edf0f3);color:#111;cursor:pointer;transition:background .25s,transform .25s}.stz-attach-trigger:hover{background:#e3e7ed;transform:translateY(-2px)}.stz-attach-trigger:focus-visible{outline:2px solid #7365ad;outline-offset:3px}.stz-attach-trigger svg{width:21px;height:21px}.stz-attach-trigger:disabled{opacity:.5;cursor:default}.stz-contact-status{font-size:13px;line-height:1.45;overflow-wrap:anywhere;min-width:0}.stz-contact-status[data-error=true]{color:#b42318}.stz-contact-status[data-error=false]{color:#087a43}.stz-contact-status:empty{display:none}';
+  style.textContent = '.stz-contact-actions{display:flex!important;align-items:center!important;gap:10px;width:100%;min-width:0;flex:none}.stz-contact-actions>.stz-submit-wrap{flex:1 1 0!important;min-width:0!important;width:auto!important;display:block!important}.stz-submit-wrap button[type=submit]{width:100%!important}.stz-attach{display:flex;align-items:center;justify-content:center;flex:0 0 48px;width:48px;position:relative;font:inherit;color:#20232b}.stz-attach input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}.stz-attach-trigger{flex:none;width:48px;height:48px;border:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#fafafa,#edf0f3);color:#111;cursor:pointer;transition:background .25s,transform .25s}.stz-attach-trigger:hover{background:#e3e7ed;transform:translateY(-2px)}.stz-attach-trigger:focus-visible{outline:2px solid #7365ad;outline-offset:3px}.stz-attach-trigger svg{width:21px;height:21px}.stz-attach-trigger:disabled{opacity:.5;cursor:default}.stz-contact-status{font-size:13px;line-height:1.45;overflow-wrap:anywhere;min-width:0}.stz-contact-status[data-error=true]{color:#b42318}.stz-contact-status[data-error=false]{color:#087a43}.stz-contact-status:empty{display:none}';
   document.head.append(style);
   function enhance(form) {
     const message = field(form, 'Enter message');
@@ -33,17 +33,21 @@ if (/^\/contact\/?$/.test(location.pathname)) {
     if (!submit) return;
     const label = document.createElement('div');
     label.className = 'stz-attach';
-    label.innerHTML = '<button class="stz-attach-trigger" type="button" aria-label="Attach files (up to 3, 10 MB each)" title="Attach files"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 1 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><input type="file" tabindex="-1" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.webp,.zip" aria-label="Project attachments"><span class="stz-contact-status" role="status" aria-live="polite"></span>';
+    label.innerHTML = '<button class="stz-attach-trigger" type="button" aria-label="Attach files (up to 3, 10 MB each)" title="Attach files"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 1 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><input type="file" tabindex="-1" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.webp,.zip" aria-label="Project attachments">';
     const picker=label.querySelector('input');
     label.querySelector('button').onclick=()=>picker.click();
     const anchor = [...form.children].find(node => node.contains(submit));
-    form.insertBefore(label,anchor || null);
+    if(!anchor)return;
+    const actions=document.createElement('div');actions.className='stz-contact-actions';
+    const status=document.createElement('div');status.className='stz-contact-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    form.insertBefore(actions,anchor);anchor.classList.add('stz-submit-wrap');actions.append(label,anchor);actions.after(status);
     label.querySelector('input').addEventListener('change', event => {
       const files = [...event.target.files];
-      const status = label.querySelector('.stz-contact-status');
+      const status = form.querySelector('.stz-contact-status');
       const error = files.length > 3 || files.some(f => f.size > 10*1024*1024);
       event.target.setCustomValidity('');
       if(error)event.target.value='';
+      label.querySelector('button').setAttribute('aria-label',error||!files.length?'Attach files (up to 3, 10 MB each)':files.length+' files attached. Click to change.');
       status.dataset.error = String(error);
       status.textContent = error ? 'Choose up to 3 files, 10 MB each.' : files.map(f=>f.name).join(' · ');
     });
@@ -81,7 +85,7 @@ if (/^\/contact\/?$/.test(location.pathname)) {
       if (!response.ok || !result.ok) throw Error(result.error || 'Could not send your message. Please try again.');
       status.textContent = 'Thank you! Your request has been received. Reference: ' + result.reference;
       for (const f of form.querySelectorAll('input:not([aria-hidden]),textarea')) {
-        if (f.type === 'file') f.value = '';
+        if (f.type === 'file') { f.value = ''; attachButton.setAttribute('aria-label','Attach files (up to 3, 10 MB each)'); }
         else { const proto = f instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto,'value').set.call(f,''); f.dispatchEvent(new Event('input',{bubbles:true})); }
       }
     } catch (error) {
