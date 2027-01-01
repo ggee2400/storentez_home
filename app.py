@@ -5,6 +5,14 @@ from flask import (
 
 import mimetypes
 import os
+import gzip
+import io
+import hashlib
+import threading
+import time
+from pathlib import Path
+from functools import lru_cache
+from collections import OrderedDict
 from mirror import (
     ROOT, SITE, CDN, asset_path,
     page_path, download_asset
@@ -29,8 +37,10 @@ def healthz():
 
 @app.after_request
 def avoid_private_cache(response):
-    if request.path.startswith(('/api/', '/admin')) or response.mimetype == 'text/html':
+    if request.path.startswith(('/api/', '/admin')):
         response.headers['Cache-Control'] = 'no-store'
+    elif response.mimetype == 'text/html':
+        response.headers['Cache-Control'] = 'public, no-cache' if response.status_code == 200 else 'no-store'
     return response
 
 @app.get('/chat-privacy')
@@ -42,6 +52,60 @@ mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("font/woff2", ".woff2")
 mimetypes.add_type("application/wasm", ".wasm")
 
+# Keep compressed representations in memory; never compress private API/admin data.
+@lru_cache(maxsize=48)
+def compressed_file(path, mtime_ns, size):
+    data = gzip.compress(Path(path).read_bytes(), compresslevel=5, mtime=0)
+    return data, hashlib.sha256(data).hexdigest()
+
+def public_file(path, mimetype=None, max_age=3600):
+    mime = mimetype or mimetypes.guess_type(str(path))[0] or "application/octet-stream"
+    info = path.stat()
+    compressible = (mime.startswith("text/") or mime in {
+        "application/javascript", "application/json", "application/xml",
+        "image/svg+xml", "application/x-javascript"
+    }) and 1024 <= info.st_size <= 8 * 1024 * 1024
+    if compressible and request.accept_encodings["gzip"] > 0 and not request.headers.get("Range"):
+        data, etag = compressed_file(str(path), info.st_mtime_ns, info.st_size)
+        response = send_file(io.BytesIO(data), mimetype=mime, conditional=True,
+                             etag=etag, last_modified=info.st_mtime, max_age=max_age)
+        response.headers["Content-Encoding"] = "gzip"
+    else:
+        response = send_file(path, mimetype=mime, conditional=True, max_age=max_age)
+    if compressible:
+        response.vary.add("Accept-Encoding")
+    return response
+
+_asset_lock = threading.Lock()
+_fetch_slots = threading.BoundedSemaphore(2)
+_missing = OrderedDict()
+_inflight = set()
+
+def fetch_missing_asset(url, target):
+    # Limit concurrent upstream work and avoid repeated failed CDN calls.
+    with _asset_lock:
+        if target.is_file():
+            return True
+        until = _missing.get(url, 0)
+        if until > time.monotonic() or url in _inflight:
+            return False
+        if not _fetch_slots.acquire(blocking=False):
+            return False
+        _inflight.add(url)
+    try:
+        _, error = download_asset(url, timeout=(3, 7))
+        if error:
+            with _asset_lock:
+                _missing[url] = time.monotonic() + 300
+                _missing.move_to_end(url)
+                while len(_missing) > 512:
+                    _missing.popitem(last=False)
+        return target.is_file()
+    finally:
+        with _asset_lock:
+            _inflight.discard(url)
+            _fetch_slots.release()
+
 @app.route("/_assets/<path:name>")
 def serve_asset(name):
     # STORENTEZ_BRAND_ALIAS_V1
@@ -49,7 +113,7 @@ def serve_asset(name):
     brand_aliases = {'wXnyZRIxNTskCYfZxaUW8sl0bo': 'header.svg', 'eDQ7HIqAK4kdYZ3DQ5CyZeQqhV0': 'footer.svg', 'k1nDp5coKhmkbZjPAmSKhLZETA': 'emblem.svg', 'qFI9mNVjll1GethbbZE3aHfnMYY': 'favicon.png', 'f3BE62cPHjDKlnX96Ec1fPR4o0': 'apple-touch-icon.png'}
     brand_file = brand_aliases.get(Path(name).stem.split("__", 1)[0])
     if name.startswith("images/") and brand_file:
-        return send_file(ROOT / "assets" / "brand" / brand_file, conditional=True)
+        return public_file(ROOT / "assets" / "brand" / brand_file, max_age=3600)
 
 
     url = CDN + "/" + name
@@ -62,23 +126,22 @@ def serve_asset(name):
     except ValueError:
         abort(404)
 
-    # Cache assets that are loaded dynamically by Framer.
     if not target.is_file():
-        _, error = download_asset(url)
-
-        if error:
+        # These are the asset types used by the mirror. Local custom assets
+        # must not fall through to an upstream request.
+        if name.startswith(("showcase/", "brand/")) or target.suffix.lower() not in {
+            ".js", ".mjs", ".css", ".json", ".svg", ".woff", ".woff2",
+            ".png", ".jpeg", ".jpg", ".webp", ".avif", ".gif", ".ico",
+            ".wasm", ".framercms", ".mp4", ".webm", ".txt", ".map"
+        } or len(url) > 2000:
+            abort(404)
+        if not fetch_missing_asset(url, target):
             abort(404)
 
-    if not target.is_file():
-        abort(404)
-
-    mime = mimetypes.guess_type(str(target))[0]
-
-    return send_file(
-        target,
-        mimetype=mime or "application/octet-stream",
-        conditional=True
-    )
+    # Framer may request distinct byte ranges using its own query protocol.
+    if target.suffix == ".framercms":
+        return send_file(target, conditional=True, max_age=3600)
+    return public_file(target, max_age=3600)
 
 @app.route("/favicon.ico")
 def storentez_favicon():
@@ -111,7 +174,7 @@ def serve_page(path):
                 mimetype="text/html",
                 headers={"Cache-Control": "no-cache"}
             )
-        return send_file(target, mimetype="text/html")
+        return public_file(target, mimetype="text/html", max_age=0)
 
     custom_404 = SITE / "404" / "index.html"
 
