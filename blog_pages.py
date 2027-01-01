@@ -137,4 +137,6 @@ def render_blog(target, path, blog_dir):
             script = soup.new_tag("script")
             script.string = MOBILE_SCRIPT
             soup.body.append(script)
+    ai_script = soup.new_tag("script", type="module", src="/_assets/showcase/ai-experience.mjs")
+    soup.body.append(ai_script)
     return str(soup)
