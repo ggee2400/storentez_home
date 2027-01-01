@@ -1,5 +1,9 @@
 import { projectDescription, projects, aiProject } from './project-types.mjs';
 
+const loadingStyle=document.createElement('style');
+loadingStyle.textContent=`button[data-stz-loading]{position:relative!important;pointer-events:none!important;opacity:1!important;min-height:40px}button[data-stz-loading]>*{visibility:hidden!important}button[data-stz-loading]::after{content:"";position:absolute;top:50%;left:50%;width:20px;height:20px;border:2px solid #ffffff60;border-top-color:#fff;border-radius:50%;animation:stzFormSpin .8s linear infinite}@keyframes stzFormSpin{to{transform:translate(-50%,-50%) rotate(360deg)}from{transform:translate(-50%,-50%) rotate(0)}}@media(prefers-reduced-motion:reduce){button[data-stz-loading]::after{animation:none;transform:translate(-50%,-50%)}}`;
+document.head.append(loadingStyle);
+function loading(button,on){if(!button)return;button.disabled=on;button.toggleAttribute('data-stz-loading',on);button.setAttribute('aria-busy',String(on))}
 if (/^\/contact\/?$/.test(location.pathname)) {
   const selector = 'form.framer-q62u99';
   let prefill = projectDescription(location.search);
@@ -63,7 +67,7 @@ if (/^\/contact\/?$/.test(location.pathname)) {
     payload.append('project',project?.slug || '');
     payload.append('website',form.querySelector('input[name=website]')?.value || '');
     for (const file of input.files) payload.append('attachments',file);
-    busy.add(form); submit.disabled = true;
+    busy.add(form); loading(submit,true);
     status.dataset.error = 'false'; status.textContent = 'Sending your message…';
     try {
       const response = await fetch('/api/contact',{method:'POST',body:payload,credentials:'same-origin',headers:{Accept:'application/json'}});
@@ -76,6 +80,21 @@ if (/^\/contact\/?$/.test(location.pathname)) {
       }
     } catch (error) {
       status.dataset.error = 'true'; status.textContent = error.message || 'Please try again.';
-    } finally { busy.delete(form); submit.disabled = false; }
+    } finally { busy.delete(form); loading(submit,false); }
+  },true);
+}
+
+if(/^\/waitlist\/?$/.test(location.pathname)){
+  const busy=new WeakSet();
+  document.addEventListener('submit',async e=>{
+    const form=e.target;if(!(form instanceof HTMLFormElement)||!form.matches('form.framer-bnswu1'))return;
+    e.preventDefault();e.stopImmediatePropagation();if(busy.has(form)||!form.reportValidity())return;
+    const button=form.querySelector('button[type=submit]'),email=form.querySelector('input[type=email]');
+    let status=form.querySelector('.stz-wait-status');if(!status){status=document.createElement('p');status.className='stz-wait-status';status.setAttribute('role','status');status.style.cssText='font-size:13px;line-height:1.5;overflow-wrap:anywhere';form.append(status)}
+    busy.add(form);loading(button,true);status.textContent='';
+    const payload=new FormData();for(const [key,value] of Object.entries({name:'Website visitor',email:email.value,company:'Not specified',phone:'Not specified',message:'Project enquiry / follow-up requested.',website:form.querySelector('input[name=website]')?.value||''}))payload.append(key,value);
+    try{const response=await fetch('/api/contact',{method:'POST',body:payload,headers:{Accept:'application/json'}});const data=await response.json();if(!response.ok||!data.ok)throw Error(data.error||'Unable to send request.');status.style.color='#087a43';status.textContent='Thank you! Your enquiry has been received. Reference: '+data.reference;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(email,'');email.dispatchEvent(new Event('input',{bubbles:true}))}
+    catch(err){status.style.color='#b42318';status.textContent=err.message||'Please try again.'}
+    finally{busy.delete(form);loading(button,false)}
   },true);
 }
