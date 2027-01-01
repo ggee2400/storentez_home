@@ -4,6 +4,7 @@ from flask import (
 )
 
 import mimetypes
+import os
 from mirror import (
     ROOT, SITE, CDN, asset_path,
     page_path, download_asset
@@ -17,6 +18,14 @@ app.config['MAX_CONTENT_LENGTH'] = 32 * 1024 * 1024
 app.register_blueprint(contact)
 from project_assistant import assistant
 app.register_blueprint(assistant)
+from mini_admin import admin
+app.register_blueprint(admin)
+if os.getenv('CONTACT_DB'):
+    app.config['CONTACT_DB'] = os.environ['CONTACT_DB']
+
+@app.get('/healthz')
+def healthz():
+    return jsonify(ok=True, service='storentez')
 
 mimetypes.add_type("application/javascript", ".mjs")
 mimetypes.add_type("application/javascript", ".js")
