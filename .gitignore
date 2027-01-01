@@ -5,3 +5,8 @@ __pycache__/
 .env
 .env.*
 *.log
+
+# Private inbox and attachment database
+/instance/
+*.sqlite3
+*.sqlite3-*
