@@ -64,10 +64,6 @@ class ProjectShowcase extends HTMLElement {
     root.innerHTML = `
       <link rel="stylesheet" href="${galleryBase}projects.css">
       <style>
-        .project-card .cover{background:transparent;border-radius:0;display:grid;place-items:center}
-        .project-card .cover::before,.project-card .cover::after{display:none}
-        .project-card .cover-window,.project-card:hover .cover-window,.project-card:focus-visible .cover-window{position:static;width:100%;height:100%;transform:none;box-shadow:none;border-radius:0;display:grid;place-items:center}
-        .project-card .cover-screen{width:100%;height:100%;object-fit:contain}
         .project-card{cursor:pointer}
         .gallery-dialog{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:hidden;overscroll-behavior:contain;color:inherit;--gallery-ease:cubic-bezier(.19,1,.22,1);--return-x:0px;--return-y:0px;--return-scale:.2}
         .gallery-dialog::backdrop{background:transparent;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition:backdrop-filter .46s ease,-webkit-backdrop-filter .46s ease}
@@ -100,7 +96,7 @@ class ProjectShowcase extends HTMLElement {
         <div class="track" aria-label="Project types" aria-roledescription="carousel">
           ${projects.map((project, i) => `
             <a class="project-card" href="/contact?project=${project.slug}" data-project="${i}" data-metal="${project.slug}" data-slot="off" aria-haspopup="dialog" aria-label="View ${project.title} designs">
-              <div class="cover"><span class="cover-window"><img class="cover-screen" src="${projectCover(project)}" width="1320" height="880" alt="" loading="lazy" decoding="async"></span></div>
+              <div class="cover"><span class="cover-window"><img class="cover-screen" src="${projectCover(project)}" width="1320" height="880" alt="" loading="lazy" decoding="async"></span><img class="cover-art" src="${galleryBase}${project.slug}-art.webp" alt="" loading="lazy" decoding="async"></div>
               <div class="card-body">
                 <div><h3>${project.title}</h3><p>${project.detail}</p></div>
                 <span class="open-icon">${openIcon}</span>
