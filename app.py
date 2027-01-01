@@ -6,6 +6,8 @@ from flask import (
 import mimetypes
 import os
 import gzip
+import json
+import re
 import io
 import hashlib
 import threading
@@ -106,8 +108,33 @@ def fetch_missing_asset(url, target):
             _inflight.discard(url)
             _fetch_slots.release()
 
+@lru_cache(maxsize=2)
+def optimized_mapping(mtime_ns):
+    return json.loads((ROOT / "fast-assets-map.json").read_text(encoding="utf-8"))
+
+def mapped_media(name):
+    manifest = ROOT / "fast-assets-map.json"
+    if not manifest.is_file():
+        return None
+    key = "/_assets/" + name
+    if request.query_string:
+        key += "?" + request.query_string.decode("ascii", errors="replace")
+    try:
+        entry = optimized_mapping(manifest.stat().st_mtime_ns).get(key, "")
+    except (OSError, ValueError):
+        return None
+    if re.fullmatch(r"/_fast-assets/[a-f0-9]{32}\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?)", entry):
+        file = ROOT / "fast-public" / entry.rsplit("/",1)[-1]
+        if file.is_file():
+            return public_file(file, max_age=3600)
+    return None
+
 @app.route("/_assets/<path:name>")
 def serve_asset(name):
+    if Path(name).suffix.lower() in {".png",".jpg",".jpeg",".webp",".avif",".gif",".svg",".ico",".woff",".woff2"}:
+        media = mapped_media(name)
+        if media is not None:
+            return media
     # STORENTEZ_BRAND_ALIAS_V1
     from pathlib import Path
     brand_aliases = {'wXnyZRIxNTskCYfZxaUW8sl0bo': 'header.svg', 'eDQ7HIqAK4kdYZ3DQ5CyZeQqhV0': 'footer.svg', 'k1nDp5coKhmkbZjPAmSKhLZETA': 'emblem.svg', 'qFI9mNVjll1GethbbZE3aHfnMYY': 'favicon.png', 'f3BE62cPHjDKlnX96Ec1fPR4o0': 'apple-touch-icon.png'}
@@ -189,6 +216,11 @@ def serve_page(path):
         abort(404)
 
     if target.is_file():
+        if path.strip("/") and request.args.get("classic") != "1":
+            fast_dir = ROOT / "fast-pages"
+            optimized = (fast_dir / target.relative_to(SITE)).resolve()
+            if fast_dir in optimized.parents and optimized.is_file():
+                return public_file(optimized, mimetype="text/html", max_age=0)
         if path.strip("/") == "blog" or path.strip("/").startswith("blog/"):
             from blog_pages import render_blog
             return app.response_class(
