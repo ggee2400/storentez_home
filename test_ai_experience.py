@@ -1,5 +1,8 @@
 import os
+import sqlite3
+import tempfile
 import unittest
+import uuid
 from unittest.mock import patch
 from app import app
 from contact_inbox import PROJECTS
@@ -7,6 +10,13 @@ from contact_inbox import PROJECTS
 class AIExperienceTest(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.db = os.path.join(self.folder.name, "test.sqlite3")
+        self.config = patch.dict(app.config, {"CONTACT_DB": self.db, "TESTING": True})
+        self.config.start()
+        self.addCleanup(self.config.stop)
+        self.messages = [{"role":"user","text":"Build a school AI tutor"}]
 
     def test_homepage_ai_content(self):
         response = self.client.get("/")
@@ -14,16 +24,45 @@ class AIExperienceTest(unittest.TestCase):
         self.assertIn(b"AI-powered software", response.data)
         self.assertIn(b"<storentez-ai-services>", response.data)
 
-    def test_guided_mode_without_credentials(self):
-        with patch.dict(os.environ, {"OPENAI_API_KEY": "", "OPENAI_MODEL": ""}):
+    def test_guided_chat_and_summary(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
             self.assertEqual(self.client.get("/api/project-assistant").json["mode"], "guided")
-            self.assertEqual(self.client.post("/api/project-assistant", json={"idea":"AI assistant"}).status_code, 503)
+            reply = self.client.post("/api/project-assistant", json={"messages":self.messages})
+            self.assertEqual(reply.status_code, 200)
+            self.assertIn("reply", reply.json)
+            summary = self.client.post("/api/project-assistant", json={"action":"summary","messages":self.messages})
+            self.assertIn("school AI tutor", summary.json["reply"])
 
-    def test_live_mode_validation(self):
-        with patch.dict(os.environ, {"OPENAI_API_KEY": "test-not-a-real-key", "OPENAI_MODEL": "test"}):
-            self.assertEqual(self.client.get("/api/project-assistant").json["mode"], "ai")
-            self.assertEqual(self.client.post("/api/project-assistant", json={"idea":""}).status_code, 400)
-            self.assertEqual(self.client.post("/api/project-assistant", json={"idea":"AI"},headers={"Origin":"https://other.invalid"}).status_code, 403)
+    def test_gemini_context_and_server_only_key(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key", "GEMINI_MODEL": "gemini-3.5-flash-lite"}), patch("project_assistant.requests.post") as upstream:
+            upstream.return_value.json.return_value = {"candidates":[{"content":{"parts":[{"text":"Which subjects should it teach?"}]}}]}
+            messages = self.messages + [{"role":"assistant","text":"Who is it for?"},{"role":"user","text":"Primary students"}]
+            response = self.client.post("/api/project-assistant", json={"messages":messages})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json["reply"], "Which subjects should it teach?")
+            args, kwargs = upstream.call_args
+            self.assertIn("generativelanguage.googleapis.com", args[0])
+            self.assertEqual(kwargs["headers"]["x-goog-api-key"], "test-key")
+            self.assertEqual([m["role"] for m in kwargs["json"]["contents"]], ["user","model","user"])
+            self.assertNotIn(b"test-key", response.data)
+
+    def test_invalid_and_cross_origin(self):
+        self.assertEqual(self.client.post("/api/project-assistant", json={"messages":[]}).status_code, 400)
+        self.assertEqual(self.client.post("/api/project-assistant", json={"messages":self.messages},headers={"Origin":"https://other.invalid"}).status_code, 403)
+
+    def test_summary_saved_once_with_transcript(self):
+        payload = {"submission_id":str(uuid.uuid4()),"messages":self.messages,"name":"Test Visitor","email":"test@example.com","summary":"A school AI tutor","consent":True}
+        with patch("project_assistant.notify_team", return_value="not_configured") as notify:
+            first = self.client.post("/api/project-assistant/submit", json=payload)
+            self.assertEqual(first.status_code, 201)
+            second = self.client.post("/api/project-assistant/submit", json=payload)
+            self.assertEqual(first.json["reference"], second.json["reference"])
+            notify.assert_called_once()
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT message,project FROM contact_requests").fetchone(), ("A school AI tutor","ai"))
+            self.assertIn("school AI tutor",db.execute("SELECT transcript FROM ai_chat_enquiries").fetchone()[0])
+        payload["consent"] = False
+        self.assertEqual(self.client.post("/api/project-assistant/submit", json=payload).status_code, 400)
 
     def test_ai_contact_category(self):
         self.assertIn("ai", PROJECTS)
