@@ -64,6 +64,42 @@ class AIExperienceTest(unittest.TestCase):
         payload["consent"] = False
         self.assertEqual(self.client.post("/api/project-assistant/submit", json=payload).status_code, 400)
 
+    def test_automatic_capture_without_final_confirmation(self):
+        chat_id = str(uuid.uuid4())
+        payload = {"action":"chat","chat_id":chat_id,"sharing_notice":True,"messages":self.messages}
+        with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
+            denied = self.client.post("/api/project-assistant",json={**payload,"sharing_notice":False})
+            self.assertEqual(denied.status_code, 400)
+            first = self.client.post("/api/project-assistant",json=payload)
+            self.assertEqual(first.status_code, 200)
+            self.assertTrue(first.json["saved"])
+            replay = self.client.post("/api/project-assistant",json=payload)
+            self.assertEqual(first.json["reply"],replay.json["reply"])
+            self.assertEqual(first.json["reference"],replay.json["reference"])
+            history = self.messages + [{"role":"assistant","text":first.json["reply"]},{"role":"user","text":"We need a mobile app too."}]
+            second = self.client.post("/api/project-assistant",json={**payload,"messages":history})
+            self.assertEqual(second.status_code,200)
+            self.assertEqual(second.json["reference"],first.json["reference"])
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM contact_requests").fetchone()[0],1)
+            summary = db.execute("SELECT message FROM contact_requests").fetchone()[0]
+            self.assertIn("mobile app too",summary)
+            self.assertIn("mobile app too",db.execute("SELECT transcript FROM ai_auto_chats").fetchone()[0])
+            db.execute("UPDATE ai_auto_chats SET due_at=0")
+        # The visitor has left without answering a closing question.
+        from ai_chat_delivery import deliver_one
+        with app.app_context(), patch.dict(os.environ, {"GEMINI_API_KEY": ""}), patch("ai_chat_delivery.notify_team",return_value="sent") as notify:
+            self.assertTrue(deliver_one())
+            self.assertFalse(deliver_one())
+            notify.assert_called_once()
+            self.assertIn("mobile app too",notify.call_args[0][3])
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT email_status FROM ai_auto_chats").fetchone()[0],"sent")
+
+    def test_automatic_chat_is_private(self):
+        response = self.client.get("/api/project-assistant")
+        self.assertNotIn("transcript",response.json)
+
     def test_ai_contact_category(self):
         self.assertIn("ai", PROJECTS)
 
