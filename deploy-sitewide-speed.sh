@@ -3,12 +3,12 @@ set -Eeuo pipefail
 umask 022
 cd /opt/storentez/current
 REL=$(pwd -P)
-REV=cc72861e52881e57574bf5a5c3f75732b0243c6d
+REV=b2ee0b0b5e24bbb208dda3ba36781d139fed7f84
 URL="https://raw.githubusercontent.com/ggee2400/storentez_home/$REV"
 STAGE=$(mktemp -d)
 BACKUP="/var/backups/storentez/sitewide-$(date +%Y%m%d-%H%M%S)"
 install -d -m 700 "$BACKUP"
-FILES=(app.py project_assistant.py build_fast_home.py test_public_performance.py test_fast_site.py assets/showcase/ai-experience.mjs assets/showcase/contact-form.mjs assets/showcase/fast-home.mjs)
+FILES=(app.py project_assistant.py build_fast_home.py blog_pages.py site_motion.py assets/showcase/site-motion.mjs assets/showcase/projects.mjs test_public_performance.py test_fast_site.py assets/showcase/ai-experience.mjs assets/showcase/contact-form.mjs assets/showcase/fast-home.mjs)
 GENERATED=(fast-home.html fast-pages fast-assets-map.json)
 APPLIED=0
 cleanup(){
@@ -61,5 +61,12 @@ for route in / /about /contact /changelog /power-ups /waitlist /blog /legal-page
 done
 curl -fsS https://storentez.com/_assets/showcase/ai-experience.mjs -o "$STAGE/live-ai.mjs"
 if grep -qi gemini "$STAGE/live-ai.mjs"; then echo "Old assistant branding still present"; exit 1; fi
-echo "STORENTEZ_ALL_PAGES_OPTIMIZED"
+STATUS=$(curl -sS --max-time 15 -o "$STAGE/error.html" -w "%{http_code}" https://storentez.com/nonexistent-page-check-404)
+test "$STATUS" = 404
+grep -q "stz-no-error-nav" "$STAGE/error.html"
+curl -fsS --compressed --max-time 15 https://storentez.com/ -o "$STAGE/home.html"
+grep -q "data-stz-enter" "$STAGE/home.html"
+grep -q "data-stz-loop" "$STAGE/home.html"
+grep -q "/_assets/showcase/site-motion.mjs" "$STAGE/home.html"
+echo "STORENTEZ_MOTION_AND_404_UPDATED"
 echo "Backup: $BACKUP"
