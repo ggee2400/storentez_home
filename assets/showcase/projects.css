@@ -1,7 +1,7 @@
 :host{display:block;width:100%;color:#14171d;font-family:Inter,Arial,sans-serif}
 *,*::before,*::after{box-sizing:border-box}
 button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button:focus-visible{outline:2px solid #53698b;outline-offset:4px}
+button:focus-visible,.project-card:focus-visible{outline:2px solid #53698b;outline-offset:4px}
 h2,h3,p,figure{margin:0}
 .showcase{--gap:17px;--card-width:min(32%,420px);--step:calc(var(--card-width) + var(--gap));width:min(100%,1190px);margin:auto;padding:0 12px}
 header{text-align:center;margin:0 auto 30px;padding:0 10px;max-width:760px}
@@ -10,7 +10,7 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
 .track{position:relative;height:clamp(310px,37vw,456px);overflow:hidden;touch-action:pan-y}
 .project-card{
   --ivory:#f5f7fa;--metal:#a8b4c8;--tint:#c6d0e2;--shade:#263a5a;
-  position:absolute;left:50%;top:50%;display:flex;flex-direction:column;width:var(--card-width);height:77%;padding:7px;text-align:left;
+  position:absolute;left:50%;top:50%;display:flex;flex-direction:column;width:var(--card-width);height:77%;padding:7px;text-align:left;color:inherit;text-decoration:none;
   background:linear-gradient(154deg,#ffffff 0%,#f9fafb 67%,#f2f4f7);
   border:0;border-radius:25px;overflow:hidden;transform:translate(-50%,-50%);
   box-shadow:0 13px 34px #29374714,0 3px 9px #26374c09;
@@ -63,13 +63,6 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
 .dots button{display:grid;place-items:center;width:21px;height:27px;padding:0;border:0;background:transparent}
 .dots button::before{content:"";width:6px;height:6px;border-radius:10px;background:#a1a8b5;transition:width .25s,background .25s}
 .dots button[aria-current="true"]::before{width:17px;background:#546985}
-.gallery-list:not([hidden]){
-  display:grid;gap:clamp(16px,3vw,34px);max-width:1040px;
-  margin:clamp(25px,5vw,56px) auto 0;scroll-margin-top:96px
-}
-.gallery-list:focus{outline:none}
-.gallery-list picture,.gallery-list img{display:block;width:100%}
-.gallery-list img{height:auto}
 @media(max-width:750px){
   .showcase{--card-width:74%;--gap:10px;padding:0 6px}
   header{margin-bottom:18px}
@@ -80,7 +73,6 @@ header p{margin:13px auto 0;max-width:550px;color:#5b6069;font-size:clamp(14px,2
   .controls{gap:4px}
   .dots{gap:0}
   .dots button{width:20px}
-  .gallery-list{scroll-margin-top:72px}
 }
 @media(max-width:360px){.dots button{width:17px}.track{height:300px}.card-body p{font-size:11px}.open-icon{width:26px;height:26px}}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}}

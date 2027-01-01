@@ -1,156 +1,6 @@
+import { projects } from './project-types.mjs';
+
 const galleryBase = '/_assets/showcase/';
-const projects = [
-  {
-    "slug": "school",
-    "title": "School management systems",
-    "detail": "Timetables, attendance and student records.",
-    "views": [
-      "School operations desk",
-      "School portal landing page",
-      "Student record",
-      "Attendance register",
-      "Class performance",
-      "Timetable planner",
-      "Staff schedule on iPhone",
-      "Parent portal on iPhone"
-    ]
-  },
-  {
-    "slug": "marketplace",
-    "title": "Multi-vendor marketplaces",
-    "detail": "Seller onboarding, listing reviews and payouts.",
-    "views": [
-      "Marketplace operations",
-      "Marketplace landing page",
-      "Seller storefront",
-      "Listing review queue",
-      "Vendor performance",
-      "Seller payout setup",
-      "Discover on iPhone",
-      "Seller orders on iPhone"
-    ]
-  },
-  {
-    "slug": "crypto",
-    "title": "Crypto platforms",
-    "detail": "Wallets, trading workflows and portfolio exposure.",
-    "views": [
-      "Wallet balances & exposure",
-      "Exchange landing page",
-      "Profile and security",
-      "Exchange orders",
-      "Wallet analytics",
-      "Transfer assets",
-      "Wallet on iPhone",
-      "Send assets on iPhone"
-    ]
-  },
-  {
-    "slug": "payments",
-    "title": "Payment gateways",
-    "detail": "Merchant checkout, settlements and payout reconciliation.",
-    "views": [
-      "Merchant settlement desk",
-      "Gateway landing page",
-      "Merchant account",
-      "Payments",
-      "Settlement analytics",
-      "Checkout builder",
-      "Payments on iPhone",
-      "Checkout on iPhone"
-    ]
-  },
-  {
-    "slug": "forex",
-    "title": "Forex platforms",
-    "detail": "Currency charts, order tickets and account risk.",
-    "views": [
-      "FX trading terminal",
-      "Brokerage landing page",
-      "Account and watchlist",
-      "Trade history",
-      "Performance analytics",
-      "Order ticket",
-      "Markets on iPhone",
-      "Trade order on iPhone"
-    ]
-  },
-  {
-    "slug": "commerce",
-    "title": "WooCommerce stores",
-    "detail": "Storefronts, fulfillment and inventory workflows.",
-    "views": [
-      "Store fulfillment desk",
-      "Storefront landing page",
-      "Customer account",
-      "Order management",
-      "Store analytics",
-      "Product editor",
-      "Collection on iPhone",
-      "Cart and checkout on iPhone"
-    ]
-  },
-  {
-    "slug": "logistics",
-    "title": "Logistics & dispatch",
-    "detail": "Driver assignments, live routes and deliveries.",
-    "views": [
-      "Dispatch control room",
-      "Delivery service landing page",
-      "Driver profile",
-      "Shipment tracking",
-      "Delivery performance",
-      "Route assignment",
-      "Driver route on iPhone",
-      "Proof of delivery on iPhone"
-    ]
-  },
-  {
-    "slug": "crm",
-    "title": "Sales CRM systems",
-    "detail": "Deal pipelines, contacts and follow-ups.",
-    "views": [
-      "Sales pipeline",
-      "CRM landing page",
-      "Customer profile",
-      "Follow-up queue",
-      "Pipeline reports",
-      "Deal editor",
-      "My leads on iPhone",
-      "Record a call on iPhone"
-    ]
-  },
-  {
-    "slug": "health",
-    "title": "Clinic booking systems",
-    "detail": "Appointments, room schedules and patient check-in.",
-    "views": [
-      "Clinic appointment desk",
-      "Clinic landing page",
-      "Patient appointment profile",
-      "Visit calendar",
-      "Clinic activity reports",
-      "Appointment booking",
-      "Book a visit on iPhone",
-      "Visit details on iPhone"
-    ]
-  },
-  {
-    "slug": "inventory",
-    "title": "Inventory management",
-    "detail": "Stock control, receiving and reorders.",
-    "views": [
-      "Warehouse stock desk",
-      "Inventory platform landing page",
-      "Product stock record",
-      "Inbound shipment queue",
-      "Stock movement reports",
-      "Reorder planner",
-      "Stock scanner on iPhone",
-      "Receive stock on iPhone"
-    ]
-  }
-];
 
 const platforms = [
   ['Android', 'android', 'https://www.android.com/'],
@@ -178,20 +28,10 @@ customElements.define('storentez-platforms', StorentezPlatforms);
 
 const interval = 3500;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-const imageURL = (project, index, dark = false, portrait = false) => `${galleryBase}${project.slug}-${index + 1}${dark ? '-dark' : ''}${portrait ? '-portrait' : ''}.webp`;
+const projectCover = project => `${galleryBase}${project.slug}-1.webp`;
 const wrap = index => (index + projects.length) % projects.length;
 const arrow = direction => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="${direction < 0 ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'}" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const openIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 18 18 6M8 6h10v10" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-function darkPreviewIndices(count) {
-  const indices = Array.from({length: count}, (_, i) => i);
-  const darkCount = count / 4;
-  for (let i = 0; i < darkCount; i += 1) {
-    const j = i + Math.floor(Math.random() * (count - i));
-    [indices[i], indices[j]] = [indices[j], indices[i]];
-  }
-  return new Set(indices.slice(0, darkCount));
-}
 
 class ProjectShowcase extends HTMLElement {
   connectedCallback() {
@@ -208,7 +48,6 @@ class ProjectShowcase extends HTMLElement {
     this.observer.disconnect();
     document.removeEventListener('visibilitychange', this.onVisibility);
     clearInterval(this.timer);
-    this.closeGallery();
   }
 
   mount() {
@@ -225,13 +64,13 @@ class ProjectShowcase extends HTMLElement {
         </header>
         <div class="track" aria-label="Project types" aria-roledescription="carousel">
           ${projects.map((project, i) => `
-            <button type="button" class="project-card" data-project="${i}" data-metal="${project.slug}" data-slot="off" aria-label="Preview ${project.title}" aria-controls="project-previews" aria-expanded="false">
-              <div class="cover"><span class="cover-window"><img class="cover-screen" src="${imageURL(project, 0)}" width="1320" height="880" alt="" loading="lazy" decoding="async"></span><img class="cover-art" src="${galleryBase}${project.slug}-art.webp" alt="" loading="lazy" decoding="async"></div>
+            <a class="project-card" href="/contact?project=${project.slug}" data-project="${i}" data-metal="${project.slug}" data-slot="off" aria-label="Enquire about ${project.title}">
+              <div class="cover"><span class="cover-window"><img class="cover-screen" src="${projectCover(project)}" width="1320" height="880" alt="" loading="lazy" decoding="async"></span><img class="cover-art" src="${galleryBase}${project.slug}-art.webp" alt="" loading="lazy" decoding="async"></div>
               <div class="card-body">
                 <div><h3>${project.title}</h3><p>${project.detail}</p></div>
                 <span class="open-icon">${openIcon}</span>
               </div>
-            </button>
+            </a>
           `).join('')}
         </div>
         <div class="controls">
@@ -239,12 +78,10 @@ class ProjectShowcase extends HTMLElement {
           <div class="dots" aria-label="Select project">${projects.map((project, i) => `<button type="button" data-select="${i}" aria-label="${project.title}"></button>`).join('')}</div>
           <button type="button" class="icon" data-move="1" aria-label="Next project">${arrow(1)}</button>
         </div>
-        <div id="project-previews" class="gallery-list" role="region" tabindex="-1" hidden></div>
       </section>`;
     this.track = root.querySelector('.track');
     this.cards = [...root.querySelectorAll('[data-project]')];
     this.dots = [...root.querySelectorAll('[data-select]')];
-    this.galleryList = root.querySelector('.gallery-list');
     root.addEventListener('click', event => this.click(event));
     root.addEventListener('keydown', event => this.keydown(event));
     root.querySelector('.showcase').addEventListener('focusin', () => this.stopAutoplay());
@@ -256,18 +93,11 @@ class ProjectShowcase extends HTMLElement {
     const button = event.target.closest('button');
     if (!button) return;
     const data = button.dataset;
-    if ('project' in data) this.openGallery(Number(data.project), button);
     if ('move' in data) this.select(this.active + Number(data.move));
     if ('select' in data) this.select(Number(data.select));
   }
 
   keydown(event) {
-    if (event.key === 'Escape' && this.opener) {
-      event.preventDefault();
-      this.closeGallery(true);
-      return;
-    }
-    if (event.target === this.galleryList) return;
     const step = {ArrowLeft: -1, ArrowRight: 1}[event.key];
     if (!step) return;
     event.preventDefault();
@@ -304,7 +134,6 @@ class ProjectShowcase extends HTMLElement {
 
   select(index, manual = true) {
     this.active = wrap(index);
-    if (this.opener && this.opener !== this.cards[this.active]) this.closeGallery();
     this.positionCards();
     if (manual) this.stopAutoplay();
   }
@@ -319,36 +148,6 @@ class ProjectShowcase extends HTMLElement {
       card.tabIndex = slot === '0' ? 0 : -1;
       this.dots[i].setAttribute('aria-current', String(slot === '0'));
     });
-  }
-
-  openGallery(index, opener) {
-    if (this.opener === opener) {
-      this.closeGallery();
-      return;
-    }
-    this.select(index);
-    this.opener = opener;
-    opener.setAttribute('aria-expanded', 'true');
-    const project = projects[index];
-    const dark = darkPreviewIndices(project.views.length);
-    this.galleryList.setAttribute('aria-label', `${project.title} previews`);
-    this.galleryList.innerHTML = project.views.map((name, i) => `
-      <picture>
-        ${i >= 6 ? `<source media="(max-width: 600px)" srcset="${imageURL(project, i, dark.has(i), true)}" width="760" height="960">` : ''}
-        <img src="${imageURL(project, i, dark.has(i))}" alt="${project.title} concept: ${name}" width="1320" height="880" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">
-      </picture>`).join('');
-    this.galleryList.hidden = false;
-    this.galleryList.focus({preventScroll: true});
-    this.galleryList.scrollIntoView({block: 'start'});
-  }
-
-  closeGallery(restoreFocus = false) {
-    if (!this.opener) return;
-    this.opener.setAttribute('aria-expanded', 'false');
-    this.galleryList.hidden = true;
-    this.galleryList.replaceChildren();
-    if (restoreFocus) this.opener.focus();
-    this.opener = null;
   }
 
   stopAutoplay() {
