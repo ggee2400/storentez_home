@@ -1,4 +1,5 @@
 import { projects } from './project-types.mjs';
+import './contact-form.mjs';
 
 const galleryBase = '/_assets/showcase/';
 
@@ -68,25 +69,28 @@ class ProjectShowcase extends HTMLElement {
         .project-card .cover-window,.project-card:hover .cover-window,.project-card:focus-visible .cover-window{position:static;width:100%;height:100%;transform:none;box-shadow:none;border-radius:0;display:grid;place-items:center}
         .project-card .cover-screen{width:100%;height:100%;object-fit:contain}
         .project-card{cursor:pointer}
-        .gallery-dialog{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:hidden;color:inherit;--gallery-ease:cubic-bezier(.19,1,.22,1);--return-x:0px;--return-y:0px;--return-scale:.2}
+        .gallery-dialog{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;overflow:hidden;overscroll-behavior:contain;color:inherit;--gallery-ease:cubic-bezier(.19,1,.22,1);--return-x:0px;--return-y:0px;--return-scale:.2}
         .gallery-dialog::backdrop{background:transparent;backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);transition:backdrop-filter .46s ease,-webkit-backdrop-filter .46s ease}
         .gallery-dialog[data-state="open"]::backdrop{backdrop-filter:blur(32px) saturate(.75);-webkit-backdrop-filter:blur(32px) saturate(.75)}
-        .gallery-scroll{width:100%;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:clamp(18px,4vw,58px) clamp(12px,4vw,60px) calc(118px + env(safe-area-inset-bottom));touch-action:pan-y;background:transparent;transform-origin:50% 50%;transform:translate3d(var(--return-x),var(--return-y),0) scale(var(--return-scale));opacity:0;transition:transform .62s var(--gallery-ease),opacity .34s ease;will-change:transform,opacity}
-        .gallery-dialog[data-state="open"] .gallery-scroll{transform:translate3d(0,0,0) scale(1);opacity:1}
-        .gallery-dialog[data-state="closing"] .gallery-scroll{transition:transform .46s cubic-bezier(.55,.02,.72,.4),opacity .35s ease}
+        .gallery-scroll{position:absolute;inset:0;box-sizing:border-box;width:100%;height:100%;height:100dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:clamp(18px,4vw,58px) clamp(12px,4vw,60px) calc(118px + env(safe-area-inset-bottom));touch-action:pan-y;background:transparent}
+        .gallery-grid{transform-origin:50% 50%;transform:translate3d(var(--return-x),var(--return-y),0) scale(var(--return-scale));opacity:0;transition:transform .62s var(--gallery-ease),opacity .34s ease;will-change:transform,opacity}
+        .gallery-dialog[data-state="open"] .gallery-grid{transform:translate3d(0,0,0) scale(1);opacity:1}
+        .gallery-dialog[data-state="closing"] .gallery-grid{transition:transform .46s cubic-bezier(.55,.02,.72,.4),opacity .35s ease}
         .gallery-grid{width:min(100%,1200px);margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:clamp(24px,4vw,62px);background:transparent;border:0;box-shadow:none}
         .gallery-image{display:block;flex:none;width:100%;height:auto;max-width:100%;object-fit:contain;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none}
         .gallery-image[data-kind^="mobile"]{width:min(100%,470px)}
-        .gallery-close{position:fixed;z-index:2;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate3d(-50%,18px,0) scale(.82);opacity:0;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 25px;min-height:50px;border:0;border-radius:999px;background:linear-gradient(158deg,#ff8c91a8 0%,#fa424fd9 33%,#dc172de8 75%,#b80e2bdd 100%);color:white;font-weight:650;letter-spacing:-.015em;box-shadow:inset 0 2px 3px #ffffff85,inset 0 -3px 5px #940d354d,0 10px 30px #b71b3240,0 2px 7px #ad16352b;backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);white-space:nowrap;transition:transform .55s var(--gallery-ease),opacity .28s ease,box-shadow .22s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
-        .gallery-close::before{content:"";position:absolute;z-index:-1;inset:1px 3px auto;height:48%;border-radius:999px;background:linear-gradient(180deg,#ffffff66,#ffffff00);pointer-events:none}
-        .gallery-dialog[data-state="open"] .gallery-close{transform:translate3d(-50%,0,0) scale(1);opacity:1}
-        .gallery-dialog[data-state="open"] .gallery-close:hover{transform:translate3d(-50%,-2px,0) scale(1.04)}
-        .gallery-dialog[data-state="open"] .gallery-close:active{transform:translate3d(-50%,2px,0) scale(.94);transition:transform .14s ease}
-        .gallery-dialog[data-state="closing"] .gallery-close{transform:translate3d(-50%,18px,0) scale(.82);opacity:0}
-        .gallery-close svg{width:18px;height:18px;flex:none}
-        .gallery-close:focus-visible{outline:2px solid #fff;outline-offset:4px}
-        @media(max-width:750px){.gallery-scroll{padding:20px 12px calc(110px + env(safe-area-inset-bottom))}.gallery-grid{gap:28px}.gallery-image[data-kind^="mobile"]{width:min(100%,370px)}.gallery-close{bottom:calc(16px + env(safe-area-inset-bottom))}}
-        @media(prefers-reduced-motion:reduce){.gallery-scroll,.gallery-close,.gallery-dialog::backdrop{transition:none!important;transform:none!important}.gallery-close{transform:translateX(-50%)!important}}
+        .gallery-actions{position:fixed;z-index:2;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate3d(-50%,18px,0) scale(.82);opacity:0;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);transition:transform .55s var(--gallery-ease),opacity .28s ease;pointer-events:none}
+        .gallery-close,.gallery-quote{position:relative;pointer-events:auto;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 25px;min-height:50px;border:0;border-radius:999px;background:linear-gradient(158deg,#ff8c91a8 0%,#fa424fd9 33%,#dc172de8 75%,#b80e2bdd 100%);color:white;font-weight:650;letter-spacing:-.015em;box-shadow:inset 0 2px 3px #ffffff85,inset 0 -3px 5px #940d354d,0 10px 30px #b71b3240,0 2px 7px #ad16352b;backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);white-space:nowrap;transition:transform .55s var(--gallery-ease),opacity .28s ease,box-shadow .22s ease;cursor:pointer;-webkit-tap-highlight-color:transparent}
+        .gallery-close::before,.gallery-quote::before{content:"";position:absolute;z-index:-1;inset:1px 3px auto;height:48%;border-radius:999px;background:linear-gradient(180deg,#ffffff66,#ffffff00);pointer-events:none}
+        .gallery-dialog[data-state="open"] .gallery-actions{transform:translate3d(-50%,0,0) scale(1);opacity:1}
+        .gallery-quote{background:linear-gradient(158deg,#91d4ffa8 0%,#3c90ffd9 33%,#1263e8ed 75%,#104acadd 100%);box-shadow:inset 0 2px 3px #ffffff85,inset 0 -3px 5px #13398c4d,0 10px 30px #1765d640,0 2px 7px #1a52b92b;text-decoration:none}
+        .gallery-dialog[data-state="open"] :is(.gallery-close,.gallery-quote):hover{transform:translateY(-2px) scale(1.04)}
+        .gallery-dialog[data-state="open"] :is(.gallery-close,.gallery-quote):active{transform:translateY(2px) scale(.94);transition:transform .14s ease}
+        .gallery-dialog[data-state="closing"] .gallery-actions{transform:translate3d(-50%,18px,0) scale(.82);opacity:0}
+        .gallery-close svg,.gallery-quote svg{width:18px;height:18px;flex:none}
+        .gallery-close:focus-visible,.gallery-quote:focus-visible{outline:2px solid #fff;outline-offset:4px}
+        @media(max-width:750px){.gallery-scroll{padding:20px 12px calc(110px + env(safe-area-inset-bottom))}.gallery-grid{gap:28px}.gallery-image[data-kind^="mobile"]{width:min(100%,370px)}.gallery-actions{bottom:calc(16px + env(safe-area-inset-bottom));gap:8px}.gallery-close,.gallery-quote{padding:12px 18px;font-size:14px}}
+        @media(prefers-reduced-motion:reduce){.gallery-grid,.gallery-close,.gallery-quote,.gallery-dialog::backdrop{transition:none!important;transform:none!important}.gallery-actions{transition:none!important;transform:translateX(-50%)!important}}
       </style>
       <section class="showcase" aria-labelledby="project-heading">
         <header>
@@ -110,7 +114,7 @@ class ProjectShowcase extends HTMLElement {
           <button type="button" class="icon" data-move="1" aria-label="Next project">${arrow(1)}</button>
         </div>
       </section>
-      <dialog class="gallery-dialog" aria-label="Project designs"><div class="gallery-scroll"><div class="gallery-grid"></div></div><button class="gallery-close" type="button" aria-label="Close project gallery"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Cancel</button></dialog>`;
+      <dialog class="gallery-dialog" aria-label="Project designs" data-lenis-prevent><div class="gallery-scroll" data-lenis-prevent tabindex="0" aria-label="Scroll project images"><div class="gallery-grid"></div></div><div class="gallery-actions"><button class="gallery-close" type="button" aria-label="Close project gallery"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Cancel</button><a class="gallery-quote" href="/contact"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Get a quote</a></div></dialog>`;
     this.track = root.querySelector('.track');
     this.cards = [...root.querySelectorAll('[data-project]')];
     this.dots = [...root.querySelectorAll('[data-select]')];
@@ -118,6 +122,12 @@ class ProjectShowcase extends HTMLElement {
     this.galleryGrid = root.querySelector('.gallery-grid');
     this.galleryScroll = root.querySelector('.gallery-scroll');
     this.closeButton = root.querySelector('.gallery-close');
+    this.quoteButton = root.querySelector('.gallery-quote');
+    // Keep Lenis (site-wide scroll) from consuming native gallery gestures.
+    this.setAttribute('data-lenis-prevent', '');
+    for (const type of ['wheel','touchstart','touchmove','touchend']) {
+      this.dialog.addEventListener(type, event => event.stopPropagation(), {passive:true});
+    }
     this.closeButton.addEventListener('click', () => this.closeGallery());
     this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.closeGallery(); });
     this.dialog.addEventListener('close', () => {
@@ -155,11 +165,12 @@ class ProjectShowcase extends HTMLElement {
     if (!project) return;
     this.select(index);
     this.returnFocus = card;
+    this.quoteButton.href = '/contact?project=' + encodeURIComponent(project.slug);
     this.dialog.setAttribute('aria-label', `${project.title} designs`);
     this.galleryGrid.replaceChildren(...projectImages(project).map(({name,src}) => {
       const img = document.createElement('img');
       img.className = 'gallery-image'; img.dataset.kind = name; img.alt = `${project.title} — ${name.replace('-', ' ')}`;
-      img.decoding = 'async'; img.loading = 'lazy';
+      img.decoding = 'async'; img.loading = 'eager';
       img.addEventListener('error', () => { if (name === 'preview') img.src = `${galleryBase}${project.slug}-1.webp`; else img.remove(); }, {once:true});
       img.src = src; return img;
     }));
@@ -171,7 +182,7 @@ class ProjectShowcase extends HTMLElement {
     this.galleryScroll.scrollTop = 0;
     this.closeButton.focus({preventScroll:true});
     // Flush the starting state so the gallery expands out of the selected card.
-    this.galleryScroll.getBoundingClientRect();
+    this.galleryGrid.getBoundingClientRect();
     this.dialog.dataset.state = 'open';
   }
 
