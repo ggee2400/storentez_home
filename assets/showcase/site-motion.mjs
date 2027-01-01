@@ -76,3 +76,24 @@ if('IntersectionObserver' in window){
     else for(const node of loopNodes){floatingObserver.unobserve(node);floatingObserver.observe(node)}
   });
 }
+
+
+// CSS SVG shimmer stays independent of the Framer renderer on phones.
+const veinGroups=[...document.querySelectorAll('[data-stz-veins]')];
+const visibleVeins=new Set();
+function syncVeins(){
+  for(const group of veinGroups){
+    group.toggleAttribute('data-stz-veins-playing',visibleVeins.has(group)&&!document.hidden&&!reduced.matches);
+  }
+}
+if('IntersectionObserver' in window){
+  const veinObserver=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(entry.isIntersecting)visibleVeins.add(entry.target);else visibleVeins.delete(entry.target);
+    }
+    syncVeins();
+  },{threshold:0});
+  veinGroups.forEach(group=>veinObserver.observe(group));
+}else{veinGroups.forEach(group=>visibleVeins.add(group));syncVeins()}
+document.addEventListener('visibilitychange',syncVeins);
+reduced.addEventListener?.('change',syncVeins);
