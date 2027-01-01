@@ -100,6 +100,29 @@ class AIExperienceTest(unittest.TestCase):
         response = self.client.get("/api/project-assistant")
         self.assertNotIn("transcript",response.json)
 
+    def test_private_admin_auth_and_content(self):
+        import base64
+        from werkzeug.security import generate_password_hash
+        token = base64.b64encode(b"admin:local-test-password").decode("ascii")
+        headers = {"Authorization":"Basic " + token}
+        with patch.dict(os.environ, {"STZ_ADMIN_PASSWORD_HASH":"", "GEMINI_API_KEY":""}):
+            self.assertEqual(self.client.get("/admin/").status_code,404)
+            chat = self.client.post("/api/project-assistant",json={"chat_id":str(uuid.uuid4()),"sharing_notice":True,"messages":self.messages})
+            self.assertEqual(chat.status_code,200)
+        with patch.dict(os.environ, {"STZ_ADMIN_USER":"admin","STZ_ADMIN_PASSWORD_HASH":generate_password_hash("local-test-password")}):
+            self.assertEqual(self.client.get("/admin/").status_code,401)
+            response = self.client.get("/admin/?type=chat",headers=headers)
+            self.assertEqual(response.status_code,200)
+            self.assertIn(b"school AI tutor",response.data)
+            self.assertIn("no-store",response.headers["Cache-Control"])
+            with sqlite3.connect(self.db) as db:
+                entry = db.execute("SELECT id FROM contact_requests").fetchone()[0]
+            self.assertEqual(self.client.get("/admin/enquiries/"+str(entry)).status_code,401)
+            detail = self.client.get("/admin/enquiries/"+str(entry),headers=headers)
+            self.assertEqual(detail.status_code,200)
+            self.assertIn(b"Full conversation",detail.data)
+            self.assertIn(b"school AI tutor",detail.data)
+
     def test_ai_contact_category(self):
         self.assertIn("ai", PROJECTS)
 
