@@ -4,6 +4,7 @@ import re
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
+from site_motion import mark_entrance, remove_error_navigation, attach_motion_script
 
 MOBILE_STYLE = """
 .stz-blog-mobile-menu{display:none;padding:12px 18px 18px;background:#fff;
@@ -39,6 +40,7 @@ def _reveal(soup):
             continue
         if "rotateX(-60" in style or "scale(0)" in style:
             continue
+        mark_entrance(tag, style)
         parts = [part for part in style.split(";")
                  if part.split(":", 1)[0].strip() not in {"opacity", "transform", "filter", "will-change"}]
         tag["style"] = ";".join(parts) + ";opacity:1;transform:none;filter:none"
@@ -139,4 +141,6 @@ def render_blog(target, path, blog_dir):
             soup.body.append(script)
     ai_script = soup.new_tag("script", type="module", src="/_assets/showcase/ai-experience.mjs")
     soup.body.append(ai_script)
+    remove_error_navigation(soup)
+    attach_motion_script(soup)
     return str(soup)
