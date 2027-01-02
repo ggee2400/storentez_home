@@ -1,15 +1,4 @@
 // Native homepage interactions; no React/Framer bootstrap required.
-const header=document.querySelector('[data-framer-name="Navigation Close - Phone"]');
-const toggle=header?.querySelector('[data-framer-name="Icon"]');
-const menu=document.getElementById('stz-fast-menu');
-if(toggle&&menu){
-  const setOpen=open=>{menu.toggleAttribute('data-open',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close navigation':'Open navigation')};
-  toggle.addEventListener('click',()=>setOpen(!menu.hasAttribute('data-open')));
-  toggle.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle.click()}});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});
-  document.addEventListener('click',e=>{if(!header.contains(e.target)&&!menu.contains(e.target))setOpen(false)});
-  menu.addEventListener('click',()=>setOpen(false));
-}
 const panel=document.querySelector('[data-framer-name="Testimonial 1"]');
 if(panel){
   const cards=[...panel.querySelectorAll('[data-framer-name="Avatar Image"]')];
