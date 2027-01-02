@@ -97,3 +97,9 @@ if('IntersectionObserver' in window){
 }else{veinGroups.forEach(group=>visibleVeins.add(group));syncVeins()}
 document.addEventListener('visibilitychange',syncVeins);
 reduced.addEventListener?.('change',syncVeins);
+
+
+// Morph the two captured mobile menu bars into the close X.
+const navMotion=document.createElement('style');
+navMotion.textContent='[data-framer-name="Navigation Close - Phone"] [aria-controls][data-framer-name="Icon"]>div[data-framer-name="Top"],[data-framer-name="Navigation Close - Phone"] [aria-controls][data-framer-name="Icon"]>div[data-framer-name="Bottom"]{transition:top .38s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1)!important;transform-origin:center!important}[data-framer-name="Navigation Close - Phone"] [aria-expanded="true"][data-framer-name="Icon"]>div[data-framer-name="Top"]{top:calc(50% - 1px)!important;transform:rotate(45deg)!important}[data-framer-name="Navigation Close - Phone"] [aria-expanded="true"][data-framer-name="Icon"]>div[data-framer-name="Bottom"]{top:calc(50% - 1px)!important;transform:rotate(-45deg)!important}@media(prefers-reduced-motion:no-preference){.stz-fast-menu[data-open],.stz-blog-mobile-menu[data-open]{animation:stz-nav-drop .38s cubic-bezier(.22,1,.36,1) both;transform-origin:top center}@keyframes stz-nav-drop{from{opacity:0;transform:translateY(-9px) scaleY(.93)}to{opacity:1;transform:none}}}@media(prefers-reduced-motion:reduce){[data-framer-name="Navigation Close - Phone"] [aria-controls][data-framer-name="Icon"]>div{transition:none!important}}';
+document.head.append(navMotion);
