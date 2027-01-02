@@ -3,12 +3,53 @@ set -Eeuo pipefail
 umask 022
 cd /opt/storentez/current
 REL=$(pwd -P)
-REV=1394f9ccac15bd12da05376526352a3e10c73566
+REV=89cc0d7621f40fe49a555b46b0d0dd385963bd96
 URL="https://raw.githubusercontent.com/ggee2400/storentez_home/$REV"
 STAGE=$(mktemp -d)
 BACKUP="/var/backups/storentez/sitewide-$(date +%Y%m%d-%H%M%S)"
 install -d -m 700 "$BACKUP"
 FILES=(assets/showcase/original-motion-engine.mjs test_ai_experience.py assets/showcase/countries.mjs assets/showcase/project-types.mjs assets/brand/header.svg assets/brand/footer.svg assets/brand/emblem.svg assets/brand/favicon.ico assets/brand/favicon.png assets/brand/apple-touch-icon.png site/power-ups/index.html assets/sites/3kyggYn2zEOsUx2uAostNa/JNwm9B1iEH3c3MrmEEuky7s7o_0mqFG9vI8v8AWgfL0.BgqT9b5O.mjs app.py project_assistant.py build_fast_home.py blog_pages.py site_motion.py assets/showcase/site-motion.mjs assets/showcase/projects.mjs test_public_performance.py test_fast_site.py test_fast_home.py assets/showcase/ai-experience.mjs assets/showcase/contact-form.mjs assets/showcase/fast-home.mjs)
+FILES+=(assets/showcase/projects.css
+    assets/showcase/concepts/ai/detail.webp
+    assets/showcase/concepts/ai/mobile.webp
+    assets/showcase/concepts/ai/motion.mp4
+    assets/showcase/concepts/ai/preview.webp
+    assets/showcase/concepts/commerce/detail.webp
+    assets/showcase/concepts/commerce/mobile.webp
+    assets/showcase/concepts/commerce/motion.mp4
+    assets/showcase/concepts/commerce/preview.webp
+    assets/showcase/concepts/crm/detail.webp
+    assets/showcase/concepts/crm/mobile.webp
+    assets/showcase/concepts/crm/preview.webp
+    assets/showcase/concepts/crypto/detail.webp
+    assets/showcase/concepts/crypto/mobile.webp
+    assets/showcase/concepts/crypto/motion.mp4
+    assets/showcase/concepts/crypto/preview.webp
+    assets/showcase/concepts/forex/detail.webp
+    assets/showcase/concepts/forex/mobile.webp
+    assets/showcase/concepts/forex/preview.webp
+    assets/showcase/concepts/health/detail.webp
+    assets/showcase/concepts/health/mobile.webp
+    assets/showcase/concepts/health/preview.webp
+    assets/showcase/concepts/inventory/detail.webp
+    assets/showcase/concepts/inventory/mobile.webp
+    assets/showcase/concepts/inventory/preview.webp
+    assets/showcase/concepts/logistics/detail.webp
+    assets/showcase/concepts/logistics/mobile.webp
+    assets/showcase/concepts/logistics/motion.mp4
+    assets/showcase/concepts/logistics/preview.webp
+    assets/showcase/concepts/marketplace/detail.webp
+    assets/showcase/concepts/marketplace/mobile.webp
+    assets/showcase/concepts/marketplace/motion.mp4
+    assets/showcase/concepts/marketplace/preview.webp
+    assets/showcase/concepts/payments/detail.webp
+    assets/showcase/concepts/payments/mobile.webp
+    assets/showcase/concepts/payments/motion.mp4
+    assets/showcase/concepts/payments/preview.webp
+    assets/showcase/concepts/school/detail.webp
+    assets/showcase/concepts/school/mobile.webp
+    assets/showcase/concepts/school/preview.webp
+)
 GENERATED=(fast-home.html fast-pages fast-assets-map.json)
 APPLIED=0
 cleanup(){
