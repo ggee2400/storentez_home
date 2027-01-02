@@ -70,9 +70,11 @@ for file in "${files[@]}"; do
     mv -f "$temp" "$file"
 done
 for file in "$assets/projects.mjs" "$assets/projects.css" "$assets/concepts/ai/preview.webp"; do
-    curl -fsSL --max-time 20 "https://storentez.com/_$file?v=$revision" -o "$stage/live"
+    printf 'Verifying %s\n' "$file"
+    curl -fsSL --max-time 20 "https://storentez.com/_$file" -o "$stage/live"
     cmp "$stage/$file" "$stage/live"
 done
+printf 'Verifying %s\n' "$assets/concepts/ai/motion.mp4"
 curl -fsSL --max-time 20 "https://storentez.com/_$assets/concepts/ai/motion.mp4" -o "$stage/live"
 cmp "$stage/$assets/concepts/ai/motion.mp4" "$stage/live"
 printf '%s\n' 'STORENTEZ_PROJECT_GALLERY_UPDATED' "Backups are in $backup"
