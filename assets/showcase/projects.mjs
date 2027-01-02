@@ -14,10 +14,10 @@ window.addEventListener('click', event => {
   const anchor = event.composedPath().find(node => node instanceof HTMLAnchorElement);
   if (!anchor || anchor.download || (anchor.target && anchor.target !== '_self')) return;
   const url = new URL(anchor.href, location.href);
-  if (url.origin !== location.origin || !/^\/(?:blog|contact|waitlist)(?:\/|$)/.test(url.pathname)) return;
+  if (url.origin !== location.origin || !(/^\/(?:blog|contact|waitlist)(?:\/|$)/.test(url.pathname) || url.pathname === '/' || url.pathname === '/index.html')) return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  location.assign(url.href);
+  location.assign(url.pathname === '/' || url.pathname === '/index.html' ? '/' : url.href);
 }, true);
 
 
