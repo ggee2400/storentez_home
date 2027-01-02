@@ -1,4 +1,6 @@
 import os
+import io
+import json
 import sqlite3
 import tempfile
 import unittest
@@ -122,6 +124,29 @@ class AIExperienceTest(unittest.TestCase):
             self.assertEqual(detail.status_code,200)
             self.assertIn(b"Full conversation",detail.data)
             self.assertIn(b"school AI tutor",detail.data)
+
+    def test_chat_attachments_saved_privately_and_replay_safe(self):
+        payload = {"action":"chat","chat_id":str(uuid.uuid4()),"sharing_notice":True,"messages":self.messages}
+        def submit(name, content, data=payload, headers=None):
+            return self.client.post("/api/project-assistant", data={"payload":json.dumps(data),"attachments":(io.BytesIO(content),name)}, content_type="multipart/form-data", headers=headers or {})
+        with patch.dict(os.environ, {"GEMINI_API_KEY":""}):
+            self.assertEqual(submit("run.exe",b"bad").status_code,400)
+            self.assertEqual(submit("brief.txt",b"private requirements",headers={"Origin":"https://other.invalid"}).status_code,403)
+            self.assertEqual(submit("brief.txt",b"private requirements",{**payload,"sharing_notice":False}).status_code,400)
+            first = submit("brief.txt",b"private requirements")
+            self.assertEqual(first.status_code,200,first.json)
+            replay = submit("brief.txt",b"private requirements")
+            self.assertEqual(replay.status_code,200)
+            self.assertEqual(replay.json["reference"],first.json["reference"])
+            self.assertNotIn(b"private requirements",replay.data)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT filename,content FROM contact_attachments").fetchall(),[("brief.txt",b"private requirements")])
+            self.assertEqual(db.execute("SELECT count(*) FROM contact_requests").fetchone()[0],1)
+
+    def test_index_alias_redirects_to_optimized_root(self):
+        response = self.client.get("/index.html")
+        self.assertEqual(response.status_code,302)
+        self.assertEqual(response.headers["Location"],"/")
 
     def test_ai_contact_category(self):
         self.assertIn("ai", PROJECTS)
