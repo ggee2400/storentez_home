@@ -103,3 +103,20 @@ reduced.addEventListener?.('change',syncVeins);
 const navMotion=document.createElement('style');
 navMotion.textContent='[data-framer-name="Navigation Close - Phone"] [aria-controls][data-framer-name="Icon"]>div[data-framer-name="Top"],[data-framer-name="Navigation Close - Phone"] [aria-controls][data-framer-name="Icon"]>div[data-framer-name="Bottom"]{transition:top .38s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1)!important;transform-origin:center!important}[data-framer-name="Navigation Close - Phone"] [aria-expanded="true"][data-framer-name="Icon"]>div[data-framer-name="Top"]{top:calc(50% - 1px)!important;transform:rotate(45deg)!important}[data-framer-name="Navigation Close - Phone"] [aria-expanded="true"][data-framer-name="Icon"]>div[data-framer-name="Bottom"]{top:calc(50% - 1px)!important;transform:rotate(-45deg)!important}@media(prefers-reduced-motion:no-preference){.stz-fast-menu[data-open],.stz-blog-mobile-menu[data-open]{animation:stz-nav-drop .38s cubic-bezier(.22,1,.36,1) both;transform-origin:top center}@keyframes stz-nav-drop{from{opacity:0;transform:translateY(-9px) scaleY(.93)}to{opacity:1;transform:none}}}@media(prefers-reduced-motion:reduce){[data-framer-name="Navigation Close - Phone"] [aria-controls][data-framer-name="Icon"]>div{transition:none!important}}';
 document.head.append(navMotion);
+
+
+// Restore the five-avatar orbit on the Business automation card, including its
+// phone variant (the original Framer component disabled the parent transform there).
+const orbitStyle=document.createElement('style');
+orbitStyle.textContent='@media(prefers-reduced-motion:no-preference){.framer-5ilYf [data-stz-avatar-orbit]{animation:stz-avatar-orbit 6s ease-in-out infinite alternate;animation-play-state:paused;transform-origin:50% 50%}.framer-5ilYf [data-stz-avatar-orbit]>[data-framer-name="Avatar"]{animation:stz-avatar-counterorbit 6s ease-in-out infinite alternate;animation-play-state:paused}.framer-5ilYf [data-stz-avatar-orbit][data-playing],.framer-5ilYf [data-stz-avatar-orbit][data-playing]>[data-framer-name="Avatar"]{animation-play-state:running}@keyframes stz-avatar-orbit{from{transform:rotate(0deg) scale(.9)}to{transform:rotate(190deg) scale(.9)}}@keyframes stz-avatar-counterorbit{from{transform:rotate(0deg)}to{transform:rotate(-190deg)}}}';
+document.head.append(orbitStyle);
+const orbits=[...document.querySelectorAll('.framer-5ilYf [data-framer-name="Avatar Hover"]')];
+const orbitVisible=new Set();
+const syncOrbits=()=>orbits.forEach(el=>el.toggleAttribute('data-playing',orbitVisible.has(el)&&!document.hidden&&!reduced.matches));
+orbits.forEach(el=>el.setAttribute('data-stz-avatar-orbit',''));
+if('IntersectionObserver' in window){
+  const orbitObserver=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting&&e.intersectionRect.width>0&&e.intersectionRect.height>0)orbitVisible.add(e.target);else orbitVisible.delete(e.target)}syncOrbits()},{threshold:.1});
+  orbits.forEach(el=>orbitObserver.observe(el));
+}else{orbits.forEach(el=>orbitVisible.add(el));syncOrbits()}
+document.addEventListener('visibilitychange',syncOrbits);
+reduced.addEventListener?.('change',syncOrbits);
