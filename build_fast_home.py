@@ -123,6 +123,7 @@ def build(warm=False, route="/", output=None, shared=None):
         if route == "/":
             for section in soup.select('[data-framer-name="Client Section"]'):
                 section.clear()
+                section.append(soup.new_tag("storentez-countries"))
         attach_original_mobile_nav(soup)
         style = soup.new_tag("style")
         style.string = STYLE
@@ -196,6 +197,21 @@ def build(warm=False, route="/", output=None, shared=None):
             updated = replace(str(tag.string))
             if not runtime:
                 tag.string.replace_with(updated)
+    # Register before Framer hydration, so navigation never renders the legacy home.
+    for logo in soup.select('a.framer-17grir, a[data-framer-name="Footer Logo"]'):
+        logo["href"] = "/"
+    home_navigation = soup.new_tag("script", id="stz-canonical-home-nav")
+    home_navigation.string = """window.addEventListener('click',function(event){
+      if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+      var a=event.composedPath().find(function(n){return n instanceof HTMLAnchorElement;});
+      if(!a||a.download||(a.target&&a.target!=='_self'))return;
+      var u=new URL(a.href,location.href);
+      if(u.origin!==location.origin)return;
+      if(a.matches('.framer-17grir,[data-framer-name="Footer Logo"]')||u.pathname==='/'||u.pathname==='/index.html'){
+        event.preventDefault();event.stopImmediatePropagation();location.assign('/');
+      }
+    },true);"""
+    soup.head.insert(0, home_navigation)
     for icon in soup.select('link[rel="icon"]'):
         icon["href"] = "/favicon.ico?v=3"
     brand_style = soup.new_tag("style", id="stz-brand-layout")
