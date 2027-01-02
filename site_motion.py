@@ -63,12 +63,15 @@ def module_loops(url):
         loop = {k:number(values,k,v) for k,v in {"x":0,"y":0,"rotate":0,"rotateX":0,"rotateY":0,"scale":1,"opacity":1,"skewX":0,"skewY":0}.items()}
         if loop == {"x":0,"y":0,"rotate":0,"rotateX":0,"rotateY":0,"scale":1,"opacity":1,"skewX":0,"skewY":0}:
             continue
-        loop["seconds"] = max(.3,min(15,number(transition,"duration",3)))
+        loop["seconds"] = max(.05,min(30,number(transition,"duration",3)))
+        loop["transition"] = transition_fields(transition)
+        loop["pauseOffscreen"] = "__framer__loopPauseOffscreen:!0" in part
         loop["delay"] = number(part,"__framer__loopRepeatDelay",0) if part.startswith("__framer__loopRepeatDelay") else 0
         delay = re.search(r"__framer__loopRepeatDelay:([\d.]+)",part)
         if delay:
             loop["delay"] = float(delay.group(1))
         loop["alternate"] = "__framer__loopRepeatType:\x60mirror\x60" in part
+        loop["repeatType"] = "mirror" if loop["alternate"] else "loop"
         result[cls.group(1)] = loop
     return result
 
@@ -84,11 +87,6 @@ def attach_loops(soup, loops):
     for cls, loop in loops.items():
         for tag in soup.find_all(class_=cls):
             tag["data-stz-loop"] = json.dumps(loop,separators=(",",":"))
-    # This floating accent is present in the SSR markup but comes from a shared
-    # component whose minified motion settings are not always captured.
-    for tag in soup.select('[data-framer-name="Element 1"][style*="will-change:transform"],[data-framer-name="Element 2"][style*="will-change:transform"]'):
-        if not tag.has_attr("data-stz-loop"):
-            tag["data-stz-loop"] = '{"x":10,"y":-8,"seconds":4,"alternate":true}'
 
 def attach_motion_script(soup):
     tag = soup.new_tag("script", type="module", src="/_assets/showcase/site-motion.mjs")
@@ -224,3 +222,92 @@ def attach_original_mobile_nav(soup, menu_id="stz-fast-menu"):
     style = soup.new_tag("style",id="stz-original-nav-style")
     style.string = NAV_STYLE
     soup.head.append(style)
+
+# Source-derived settings. Never inject guessed continuous motion into unmarked elements.
+def transition_fields(fields):
+    result = {}
+    for key in ("duration", "delay", "bounce", "damping", "mass", "stiffness", "velocity"):
+        hit = re.search(r"(?:^|,)"+key+r":(-?(?:\d+(?:\.\d*)?|\.\d+))(?:,|$)",fields)
+        if hit:
+            result[key] = float(hit.group(1))
+    kind = re.search(r"type:\x60(\w+)\x60",fields)
+    if kind:
+        result["type"] = kind.group(1)
+    ease = re.search(r"ease:\[([0-9.,\-\s]+)\]",fields)
+    if ease:
+        result["ease"] = [float(x) for x in ease.group(1).split(",")]
+    return result
+
+# These class-specific overrides were checked against the captured page modules.
+SCROLL_TIMINGS = {
+    "framer-9ip5o": (.4,.8,.5), "framer-33virn": (.6,.8,.5),
+    "framer-1czv3m7": (.8,.8,.5), "framer-1xktlhv": (.4,.8,.5),
+    "framer-1av08z4": (1,.8,.5),
+    "framer-1ida3wd-container": (.1,.8,.5), "framer-j4npjg-container": (.3,.8,.5),
+    "framer-n4yp2v-container": (.5,.8,.5), "framer-1i0zee0-container": (.7,.8,.5),
+    "framer-1rlpb9o-container": (.5,.8,.5),
+    "framer-k48rz2": (.4,.8,0), "framer-18agc7r": (.4,.8,0),
+    "framer-1to1wiz": (.5,.8,0), "framer-1pftvn6": (.6,.8,0),
+    "framer-wl6tdg": (.4,.8,0), "framer-1c9xq7x": (.4,.8,0),
+    "framer-bnswu1": (.4,.8,0), "framer-1y7wqen": (.4,.8,0),
+    "framer-fv07jk": (.4,.8,0), "framer-15f01mi-container": (.4,.8,.5),
+    "framer-1ydvpsi-container": (.5,.8,.5), "framer-1tdlgsm-container": (.6,.8,.5),
+}
+PHONE_TIMINGS = {
+    "framer-15f01mi-container": (.2,.6,.5), "framer-1ydvpsi-container": (.3,.6,.5),
+    "framer-1tdlgsm-container": (.4,.6,.5),
+}
+CONTACT_FAQ = {"framer-t2k4c0-container","framer-1b42h7d-container","framer-15fh2v2-container","framer-1cj9fb8-container","framer-l4cyz9-container"}
+
+def restore_captured_settings(soup, original, route):
+    # Keep original hero presets, including tablet/phone variants, as inert JSON.
+    presets = original.select_one("#__framer__appearAnimationsContent")
+    breakpoints = original.select_one("#__framer__breakpoints")
+    hero = {}
+    bp = []
+    if presets and breakpoints:
+        try:
+            hero = json.loads(presets.get_text() or presets.string or "{}")
+            bp = json.loads(breakpoints.get_text() or breakpoints.string or "[]")
+        except (ValueError, TypeError):
+            hero, bp = {}, []
+    if hero:
+        data = soup.new_tag("script",type="application/json",id="stz-original-appear")
+        data.string = json.dumps({"presets":hero,"breakpoints":bp},separators=(",",":")).replace("<",r"\u003c")
+        soup.head.append(data)
+        for key in hero:
+            for tag in soup.find_all(class_="framer-"+key):
+                if tag.has_attr("data-stz-enter"):
+                    tag["data-stz-appear-key"] = key
+    for tag in soup.select("[data-stz-enter]"):
+        if tag.has_attr("data-stz-appear-key"):
+            continue
+        classes = tag.get("class",[])
+        known = next((SCROLL_TIMINGS[k] for k in classes if k in SCROLL_TIMINGS),None)
+        phone = next((PHONE_TIMINGS[k] for k in classes if k in PHONE_TIMINGS),None)
+        is_word = tag.has_attr("data-stz-word")
+        if is_word:
+            is_hero = route == "/" and ("translateY(20px)" in tag["data-stz-enter"])
+            desktop = {"type":"spring","bounce":0,"duration":.8 if is_hero else 1,"delay":.4 if is_hero else .2}
+            mobile = {"type":"spring","bounce":0,"duration":.6,"delay":.2}
+            config = {"desktop":desktop,"phone":mobile,"threshold":0 if is_hero else .5,
+                      "stagger":.05 if is_hero else .06,"mount":is_hero,"word":True}
+        else:
+            delay,duration,threshold = known or (.4,.8,.5)
+            if any(k in CONTACT_FAQ for k in classes):
+                delay,duration,threshold = 0,.8,.5
+            pdelay,pduration,pthreshold = phone or (delay,duration,threshold)
+            config = {"desktop":{"type":"spring","bounce":.2,"duration":duration,"delay":delay},
+                      "phone":{"type":"spring","bounce":.2,"duration":pduration,"delay":pdelay},
+                      "threshold":threshold,"phoneThreshold":pthreshold,"sourceMatched":known is not None or any(k in CONTACT_FAQ for k in classes)}
+        tag["data-stz-preset"] = json.dumps(config,separators=(",",":"))
+    # Restore known source class names that include responsive hidden classes.
+    if route == "/":
+        for cls, x, y in (("framer-kqyn4f",-30,30),("framer-1sodgza",-30,15),
+                          ("framer-cprzte",0,20),("framer-19mli30",-15,-15),("framer-1x560ji",-25,-25)):
+            for tag in soup.find_all(class_=cls):
+                tag["data-stz-loop"] = json.dumps({"x":x,"y":y,"seconds":5,"delay":0,"alternate":True,
+                    "transition":{"type":"tween","duration":5,"delay":0,"ease":[0,0,1,1]}},separators=(",",":"))
+    print("MOTION_AUDIT",route,"hero presets",len(hero),"entrances",len(soup.select("[data-stz-enter]")),
+          "matched class presets",sum('"sourceMatched":true' in t.get("data-stz-preset","") for t in soup.select("[data-stz-preset]")),
+          "loops",len(soup.select("[data-stz-loop]")),flush=True)
