@@ -139,7 +139,7 @@ def serve_asset(name):
     brand_aliases = {'wXnyZRIxNTskCYfZxaUW8sl0bo': 'header.svg', 'eDQ7HIqAK4kdYZ3DQ5CyZeQqhV0': 'footer.svg', 'k1nDp5coKhmkbZjPAmSKhLZETA': 'emblem.svg', 'qFI9mNVjll1GethbbZE3aHfnMYY': 'favicon.png', 'f3BE62cPHjDKlnX96Ec1fPR4o0': 'apple-touch-icon.png'}
     brand_file = brand_aliases.get(Path(name).stem.split("__", 1)[0])
     if name.startswith("images/") and brand_file:
-        return public_file(ROOT / "assets" / "brand" / brand_file, max_age=3600)
+        return public_file(ROOT / "assets" / "brand" / brand_file, max_age=0)
 
 
     url = CDN + "/" + name
@@ -189,7 +189,7 @@ def fast_asset(name):
 
 @app.route("/favicon.ico")
 def storentez_favicon():
-    return send_file(ROOT / "assets" / "brand" / "favicon.ico", mimetype="image/x-icon", conditional=True)
+    return send_file(ROOT / "assets" / "brand" / "favicon.ico", mimetype="image/x-icon", conditional=True, max_age=0)
 
 @app.route("/_mirror/status")
 def status():

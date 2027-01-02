@@ -196,6 +196,11 @@ def build(warm=False, route="/", output=None, shared=None):
             updated = replace(str(tag.string))
             if not runtime:
                 tag.string.replace_with(updated)
+    for icon in soup.select('link[rel="icon"]'):
+        icon["href"] = "/favicon.ico?v=3"
+    brand_style = soup.new_tag("style", id="stz-brand-layout")
+    brand_style.string = ".framer-X4rtT .framer-17grir{width:166px!important}.framer-ctUua .framer-qainju{width:172px!important}.framer-ctUua [data-framer-name=\"Footer Logo\"] img,.framer-X4rtT .framer-17grir img{object-fit:contain!important;object-position:left center!important}@media(max-width:480px){.framer-X4rtT .framer-17grir{width:150px!important}.framer-ctUua .framer-qainju{width:155px!important}}"
+    soup.head.append(brand_style)
     result = str(soup)
     if route == "/":
         assert "storentez-projects" in result and "storentez-ai-services" in result
