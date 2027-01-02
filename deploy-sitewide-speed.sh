@@ -3,12 +3,12 @@ set -Eeuo pipefail
 umask 022
 cd /opt/storentez/current
 REL=$(pwd -P)
-REV=e88eead0467adbe82f198307ec966af713f86b3c
+REV=9427aa12bb51282ef13fb2e1dd63c0e3e7b2cab4
 URL="https://raw.githubusercontent.com/ggee2400/storentez_home/$REV"
 STAGE=$(mktemp -d)
 BACKUP="/var/backups/storentez/sitewide-$(date +%Y%m%d-%H%M%S)"
 install -d -m 700 "$BACKUP"
-FILES=(app.py project_assistant.py build_fast_home.py blog_pages.py site_motion.py assets/showcase/site-motion.mjs assets/showcase/projects.mjs test_public_performance.py test_fast_site.py test_fast_home.py assets/showcase/ai-experience.mjs assets/showcase/contact-form.mjs assets/showcase/fast-home.mjs)
+FILES=(assets/sites/3kyggYn2zEOsUx2uAostNa/JNwm9B1iEH3c3MrmEEuky7s7o_0mqFG9vI8v8AWgfL0.BgqT9b5O.mjs app.py project_assistant.py build_fast_home.py blog_pages.py site_motion.py assets/showcase/site-motion.mjs assets/showcase/projects.mjs test_public_performance.py test_fast_site.py test_fast_home.py assets/showcase/ai-experience.mjs assets/showcase/contact-form.mjs assets/showcase/fast-home.mjs)
 GENERATED=(fast-home.html fast-pages fast-assets-map.json)
 APPLIED=0
 cleanup(){
@@ -70,5 +70,13 @@ grep -q "data-stz-loop" "$STAGE/home.html"
 grep -q "/_assets/showcase/site-motion.mjs" "$STAGE/home.html"
 grep -q "stz-integration-vein-style" "$STAGE/home.html"
 grep -q "stz-vein-pulse" "$STAGE/home.html"
-echo "STORENTEZ_MOBILE_VEINS_UPDATED"
+grep -q "paper-fold" "$STAGE/live-ai.mjs"
+grep -q "data-chat-open" "$STAGE/live-ai.mjs"
+curl -fsS --max-time 20 https://storentez.com/_assets/showcase/site-motion.mjs -o "$STAGE/live-motion.mjs"
+grep -q "stz-avatar-orbit" "$STAGE/live-motion.mjs"
+grep -q "stz-nav-drop" "$STAGE/live-motion.mjs"
+curl -fsS --max-time 20 https://storentez.com/_assets/sites/3kyggYn2zEOsUx2uAostNa/JNwm9B1iEH3c3MrmEEuky7s7o_0mqFG9vI8v8AWgfL0.BgqT9b5O.mjs -o "$STAGE/live-video.mjs"
+grep -q "wzJ9tkUW0sk" "$STAGE/live-video.mjs"
+if grep -q "8AHPXm9Y6mI" "$STAGE/live-video.mjs"; then echo "Old video still present"; exit 1; fi
+echo "STORENTEZ_MOBILE_EXPERIENCE_UPDATED"
 echo "Backup: $BACKUP"
