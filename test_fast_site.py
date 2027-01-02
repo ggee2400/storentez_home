@@ -29,6 +29,9 @@ class FastSiteTest(unittest.TestCase):
                         self.assertTrue(soup.select('img[src^="/_fast-assets/"]') or soup.select('link[href^="/_fast-assets/"]'))
         with client.get("/") as response:
             soup = BeautifulSoup(response.data,"html.parser")
+            self.assertIsNotNone(soup.select_one("#stz-canonical-home-nav"))
+            self.assertIsNotNone(soup.select_one('[data-framer-name="Client Section"] > storentez-countries'))
+            self.assertTrue(all(a.get("href")=="/" for a in soup.select('a.framer-17grir, a[data-framer-name="Footer Logo"]')))
             self.assertGreater(len(soup.select("[data-stz-enter]")),20)
             self.assertTrue(soup.select("[data-stz-word]"))
             self.assertTrue(soup.select(".framer-1a6stmn[data-stz-loop]"))
