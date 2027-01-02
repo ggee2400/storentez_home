@@ -41,7 +41,8 @@ class StorentezProjectAssistant extends HTMLElement {
       '.composer{flex:none;padding:11px 14px 13px;border-top:1px dotted #cbd0d8;background:white}.input-row{display:flex;align-items:flex-end;gap:8px;background:#f5f6f8;border-radius:15px;padding:7px}.input-row textarea{flex:1;min-width:0;resize:none;border:0;background:transparent;min-height:42px;max-height:100px;padding:9px 5px;font-size:13px;color:#17191e}.send{width:36px;height:36px;flex:none;border-radius:50%;background:#15171b;color:white;display:grid;place-items:center}.send svg{width:18px;height:18px;transition:opacity .2s,transform .35s}.send{position:relative;transition:background .4s,box-shadow .4s}.send[data-sending]{opacity:1;background:radial-gradient(circle at 28% 17%,#fff,#c6b7e6 30%,#7d6ba9 68%,#49366c);box-shadow:0 3px 12px #9e87cc55}.send[data-sending] svg{opacity:0;transform:scale(.25)}.send[data-sending]::after{content:"";position:absolute;inset:6px;border-radius:50%;border:2px solid #fff4;border-top-color:white;border-right-color:#e1d7ff;animation:sendRing .9s linear infinite}@keyframes sendRing{to{transform:rotate(360deg)}}.sharing{font-size:10px;color:#6b6875;line-height:1.4;margin:0}.sharing a{color:inherit;text-decoration:underline}.bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px}.finish{background:transparent;color:#50417b;font-size:12px;font-weight:650;padding:7px 0}.privacy{font-size:10px;color:#666d78;line-height:1.4;margin:0}.status{font-size:12px;color:#a33737;line-height:1.4;margin:0}.status:empty{display:none}'+
       '.review{display:none;flex:1;overflow:auto;min-height:0;padding:16px;overscroll-behavior:contain}.review[data-open]{display:block}.review h3{margin:0 0 8px;font-size:18px}.review p{font-size:12px;line-height:1.5;color:#5c626e}.review label{display:block;font-size:12px;font-weight:600;margin:12px 0 5px}.review textarea,.review input:not([type=checkbox]){display:block;width:100%;padding:10px;border:1px solid #d9dde5;border-radius:10px;background:#f9fafb;color:#17191e;font-size:13px}.review textarea{min-height:140px;resize:vertical}.review .consent{display:flex;gap:7px;align-items:flex-start;font-weight:400;line-height:1.45}.consent input{flex:none;margin-top:2px}.review-actions{display:flex;gap:8px;margin-top:14px}.review-actions button{flex:1;padding:12px 8px;border-radius:99px;font-size:12px;font-weight:600;background:#edf0f5;color:#252831}.review-actions .submit{background:#17191e;color:white}.success{background:#eef4ee;color:#254a30;padding:14px;border-radius:12px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}'+
       '@media(max-width:480px){:host{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px)}.launcher{min-height:49px;padding:10px 15px}.panel{width:calc(100vw - 24px);bottom:60px;height:min(650px,calc(100dvh - 90px))}.thread{padding:12px}}@media(prefers-reduced-motion:reduce){.launcher{transition:none}.panel[data-open],.typing i,.send[data-sending]::after,.message.revealing::after{animation:none}}'+
-      '</style><button class="launcher" type="button" aria-expanded="false" aria-controls="project-panel">'+sparkle+'<span>Ask AI</span></button><section class="panel" id="project-panel" data-lenis-prevent aria-label="Project assistant"><div class="head"><span class="mark">'+lucide('sparkles')+'</span><div><strong>Storentez assistant</strong><div class="mode-row"><span class="mode">Project planning</span><span class="info-wrap"><button class="info-toggle" type="button" aria-label="Assistant information" aria-describedby="assistant-info" aria-expanded="false">'+lucide('info')+'</button><span class="note" id="assistant-info" role="tooltip">Project chats are saved and shared with our development team automatically.</span></span></div></div><button class="new-chat" type="button" aria-label="Start a new chat" title="Start a new chat"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button class="close" aria-label="Close assistant" type="button">×</button></div><div class="thread" role="log" aria-live="polite" data-lenis-prevent><p class="intro">What are you looking to build? Explore ideas and prepare a brief for our development team.</p><p class="sharing">Project chats are saved on this browser and shared with our team. <a href="/chat-privacy" target="_blank" rel="noopener">Privacy</a></p><div class="chips"></div></div><form class="composer"><p class="status" role="status"></p><div class="input-row"><textarea aria-label="Your message" maxlength="1500" rows="1" placeholder="Tell us about your idea…"></textarea><button class="send" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></form></section>';
+      '.panel[data-open]{animation:none;transform-origin:center;z-index:2}.panel[data-folding]{pointer-events:none;will-change:transform}.paper-fold{position:absolute;inset:0;z-index:20;pointer-events:none;display:none;perspective:1100px;overflow:hidden;border-radius:inherit}.panel[data-folding] .paper-fold{display:block}.paper-fold i{position:absolute;left:0;right:0;height:50.2%;backface-visibility:hidden;box-shadow:inset 0 1px 1px #fff;display:block}.paper-fold i:first-child{top:0;transform-origin:bottom center;background:linear-gradient(165deg,#fff 0%,#f0eef8 58%,#c9c6db 100%)}.paper-fold i:last-child{bottom:0;transform-origin:top center;background:linear-gradient(170deg,#d0cede,#f8f8fd 35%,#fff 90%)}.launcher[data-folding]{transform:scale(.94)}.panel .thread{-webkit-overflow-scrolling:touch}.panel .composer{padding-bottom:max(13px,env(safe-area-inset-bottom))}@media(max-width:810px){:host([data-chat-open]){z-index:2147483646}.panel[data-open]{position:fixed;left:0;right:0;top:var(--chat-top,0px);bottom:auto;width:100vw;max-width:none;height:100vh;height:var(--chat-height,100dvh);border-radius:0;box-shadow:none}.panel .head{padding-top:max(14px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}.panel .thread{padding:16px}.panel .message,.panel .intro{font-size:15px}.panel .input-row textarea{font-size:16px}.panel .composer{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}.panel .send{width:44px;height:44px}.panel .close,.panel .new-chat{width:40px;height:40px;flex:none}:host([data-chat-open]) .launcher{visibility:hidden}}'+
+      '</style><button class="launcher" type="button" aria-expanded="false" aria-controls="project-panel">'+sparkle+'<span>Ask AI</span></button><section class="panel" id="project-panel" data-lenis-prevent role="dialog" aria-label="Project assistant"><div class="paper-fold" aria-hidden="true"><i></i><i></i></div><div class="head"><span class="mark">'+lucide('sparkles')+'</span><div><strong>Storentez assistant</strong><div class="mode-row"><span class="mode">Project planning</span><span class="info-wrap"><button class="info-toggle" type="button" aria-label="Assistant information" aria-describedby="assistant-info" aria-expanded="false">'+lucide('info')+'</button><span class="note" id="assistant-info" role="tooltip">Project chats are saved and shared with our development team automatically.</span></span></div></div><button class="new-chat" type="button" aria-label="Start a new chat" title="Start a new chat"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button class="close" aria-label="Close assistant" type="button">×</button></div><div class="thread" role="log" aria-live="polite" data-lenis-prevent><p class="intro">What are you looking to build? Explore ideas and prepare a brief for our development team.</p><p class="sharing">Project chats are saved on this browser and shared with our team. <a href="/chat-privacy" target="_blank" rel="noopener">Privacy</a></p><div class="chips"></div></div><form class="composer"><p class="status" role="status"></p><div class="input-row"><textarea aria-label="Your message" maxlength="1500" rows="1" placeholder="Tell us about your idea…"></textarea><button class="send" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></form></section>';
     const $=selector=>root.querySelector(selector);
     const panel=$('.panel'),launcher=$('.launcher'),thread=$('.thread'),composer=$('.composer'),input=composer.querySelector('textarea'),send=$('.send'),status=$('.status'),mode=$('.mode'),info=$('.info-wrap'),infoToggle=$('.info-toggle');
     let messages=[],busy=false;
@@ -58,7 +59,69 @@ class StorentezProjectAssistant extends HTMLElement {
     const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const scroll=()=>{thread.scrollTop=thread.scrollHeight};
     const setInfo=open=>{info.toggleAttribute('data-open',open);infoToggle.setAttribute('aria-expanded',String(open))};
-    const setOpen=open=>{panel.toggleAttribute('data-open',open);launcher.setAttribute('aria-expanded',String(open));if(open){scroll();if(pending&&!busy){input.value=pending;status.textContent='Your last message is ready to retry.'}}else{setInfo(false);launcher.focus({preventScroll:true})}};
+    const mobile=matchMedia('(max-width:810px)');
+    const paper=$('.paper-fold');
+    let transitionBusy=false, locked=null;
+    const viewport=()=>{
+      const v=window.visualViewport;
+      this.style.setProperty('--chat-height',Math.round(v?.height||innerHeight)+'px');
+      this.style.setProperty('--chat-top',Math.round(v?.offsetTop||0)+'px');
+    };
+    window.visualViewport?.addEventListener('resize',viewport);
+    window.visualViewport?.addEventListener('scroll',viewport);
+    window.addEventListener('resize',viewport);
+    const lock=()=>{
+      if(locked||!mobile.matches)return;
+      const b=document.body,s=b.style;
+      locked={y:scrollY,position:s.position,top:s.top,width:s.width,overflow:s.overflow};
+      s.position='fixed';s.top=-locked.y+'px';s.width='100%';s.overflow='hidden';
+      panel.setAttribute('aria-modal','true');
+    };
+    const unlock=()=>{
+      if(locked){const old=locked;locked=null;const s=document.body.style;s.position=old.position;s.top=old.top;s.width=old.width;s.overflow=old.overflow;window.scrollTo(0,old.y)}
+      panel.removeAttribute('aria-modal');
+    };
+    mobile.addEventListener?.('change',()=>{if(panel.hasAttribute('data-open')){viewport();if(mobile.matches)lock();else unlock()}});
+    const setOpen=async open=>{
+      if(transitionBusy||open===panel.hasAttribute('data-open'))return;
+      transitionBusy=true;
+      launcher.setAttribute('aria-expanded',String(open));
+      try{
+        if(open){viewport();this.setAttribute('data-chat-open','');panel.setAttribute('data-open','');lock();scroll();if(pending&&!busy){input.value=pending;status.textContent='Your last message is ready to retry.'}}
+        else{setInfo(false);input.blur();viewport()}
+        if(!reduced()&&panel.animate){
+          const p=panel.getBoundingClientRect(),l=launcher.getBoundingClientRect();
+          const tx=l.left+l.width/2-(p.left+p.width/2),ty=l.top+l.height/2-(p.top+p.height/2);
+          const sx=Math.max(.08,l.width/Math.max(1,p.width)),sy=Math.max(.045,l.height/Math.max(1,p.height));
+          const folded='translate('+tx+'px,'+ty+'px) scale('+sx+','+sy+')';
+          const half='translate('+tx*.23+'px,'+ty*.23+'px) scale(.82,.42)';
+          const frames=[{transform:folded,opacity:0.88,borderRadius:'28px',offset:0},{transform:half,opacity:1,borderRadius:'14px',offset:.48},{transform:'none',opacity:1,borderRadius:mobile.matches?'0px':'22px',offset:1}];
+          panel.setAttribute('data-folding','');launcher.setAttribute('data-folding','');
+          const opts={duration:690,easing:'cubic-bezier(.22,.8,.24,1)',direction:open?'normal':'reverse',fill:'both'};
+          const anim=[panel.animate(frames,opts)];
+          for(const [i,flap] of [...paper.children].entries()){
+            const angle=i?78:-78;
+            anim.push(flap.animate([{transform:'rotateX('+angle+'deg)',opacity:1,offset:0},{transform:'rotateX('+angle*.45+'deg)',opacity:1,offset:.48},{transform:'rotateX(0deg)',opacity:0,offset:1}],opts));
+          }
+          anim.push(paper.animate([{opacity:1,offset:0},{opacity:1,offset:.48},{opacity:0,offset:1}],opts));
+          await Promise.allSettled(anim.map(x=>x.finished));
+          anim.forEach(x=>x.cancel());
+        }
+      }finally{
+        panel.removeAttribute('data-folding');launcher.removeAttribute('data-folding');
+        if(!open){panel.removeAttribute('data-open');this.removeAttribute('data-chat-open');unlock();launcher.focus({preventScroll:true})}
+        else{$('.close').focus({preventScroll:true});scroll()}
+        transitionBusy=false;
+      }
+    };
+    root.addEventListener('keydown',e=>{
+      if(e.key!=='Tab'||!mobile.matches||!panel.hasAttribute('data-open'))return;
+      const focusable=[...panel.querySelectorAll('button:not(:disabled),a[href],textarea:not(:disabled)')].filter(x=>x.getClientRects().length);
+      if(!focusable.length)return;
+      const first=focusable[0],last=focusable[focusable.length-1];
+      if(e.shiftKey&&root.activeElement===first){e.preventDefault();last.focus()}
+      else if(!e.shiftKey&&root.activeElement===last){e.preventDefault();first.focus()}
+    });
     launcher.onclick=()=>setOpen(!panel.hasAttribute('data-open'));$('.close').onclick=()=>setOpen(false);
     infoToggle.onclick=()=>setInfo(!info.hasAttribute('data-open'));
     root.addEventListener('click',e=>{if(!e.composedPath().includes(info))setInfo(false)});
