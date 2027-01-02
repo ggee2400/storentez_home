@@ -156,6 +156,8 @@ class StorentezProjectAssistant extends HTMLElement {
       updateComposer();
     }
     const closeFiles=()=>{inputRow.removeAttribute('data-menu');updateComposer()};
+    // Keep the expanding input stable until a pointer click on its plus control completes.
+    fileMenu.addEventListener('pointerdown',e=>e.preventDefault());
     fileMenu.onclick=()=>{inputRow.toggleAttribute('data-menu');updateComposer()};
     for(const [kind,selector] of [['camera','.file-camera'],['photo','.file-photo'],['file','.file-doc']]){
       const picker=$(selector);
@@ -165,7 +167,7 @@ class StorentezProjectAssistant extends HTMLElement {
         if(busy)return;
         const allowed=/\.(pdf|docx?|xlsx?|pptx?|txt|csv|png|jpe?g|webp|zip)$/i;
         if(picked.some(f=>!allowed.test(f.name)||f.size===0||f.size>10*1024*1024)){status.textContent='Choose supported non-empty files, up to 10 MB each.';return}
-        const unique=picked.filter(f=>!attachments.some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified));
+        const unique=picked.filter((f,i)=>![...attachments,...picked.slice(0,i)].some(x=>x.name===f.name&&x.size===f.size&&x.lastModified===f.lastModified));
         if(attachments.length+unique.length>3){status.textContent='Choose up to 3 attachments per conversation.';return}
         attachments.push(...unique);status.textContent='';renderFiles();
       };
@@ -226,7 +228,7 @@ class StorentezProjectAssistant extends HTMLElement {
     for(const [title,detail,icon] of services){const button=document.createElement('button');button.type='button';button.innerHTML=lucide(icon);button.append(document.createTextNode(title));button.onclick=()=>say('I am interested in '+title+'.');$('.chips').append(button)}
     for(const message of messages)bubble(message.role,message.text);
     if(pending)input.value=pending;
-    $('.new-chat').onclick=()=>{if(busy)return;if((messages.length||pending)&&!window.confirm('Start a new chat? This clears the conversation from this browser. Previously shared enquiries remain with the team.'))return;stopVoice();messages=[];pending='';attachments=[];renderFiles();chatId=newId();try{localStorage.removeItem(cacheKey)}catch{};thread.querySelectorAll('.message,.typing').forEach(n=>n.remove());input.value='';status.textContent='';refresh()};
+    $('.new-chat').onclick=()=>{if(busy)return;if((messages.length||pending||attachments.length)&&!window.confirm('Start a new chat? This clears the conversation from this browser. Previously shared enquiries remain with the team.'))return;stopVoice();messages=[];pending='';attachments=[];renderFiles();chatId=newId();try{localStorage.removeItem(cacheKey)}catch{};thread.querySelectorAll('.message,.typing').forEach(n=>n.remove());input.value='';status.textContent='';refresh()};
     refresh();
     composer.onsubmit=e=>{e.preventDefault();say(input.value)};
     input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();say(input.value)}});
