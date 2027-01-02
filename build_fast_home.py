@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Comment
 from blog_pages import _reveal, _absolute_links, render_blog
-from site_motion import collect_loops, attach_loops, attach_motion_script, remove_error_navigation, attach_integration_veins
+from site_motion import collect_loops, attach_loops, attach_motion_script, remove_error_navigation, attach_integration_veins, attach_original_mobile_nav
 from mirror import ROOT, SITE, CDN, asset_path, download_asset
 
 PUBLIC = ROOT / "fast-public"
@@ -123,20 +123,7 @@ def build(warm=False, route="/", output=None, shared=None):
         if route == "/":
             for section in soup.select('[data-framer-name="Client Section"]'):
                 section.clear()
-        header = soup.select_one('[data-framer-name="Navigation Close - Phone"]')
-        if header:
-            toggle = header.select_one('[data-framer-name="Icon"]')
-            if toggle:
-                toggle["role"] = "button"
-                toggle["aria-label"] = "Open navigation"
-                toggle["aria-expanded"] = "false"
-                toggle["aria-controls"] = "stz-fast-menu"
-                menu = soup.new_tag("nav", id="stz-fast-menu", attrs={"class":"stz-fast-menu","aria-label":"Mobile navigation"})
-                for href, label in [("/", "Home"),("/about","About"),("/blog","Blog"),("/changelog","Updates"),("/power-ups","Solutions"),("/contact","Get a quote")]:
-                    anchor = soup.new_tag("a", href=href)
-                    anchor.string = label
-                    menu.append(anchor)
-                soup.body.append(menu)
+        attach_original_mobile_nav(soup)
         style = soup.new_tag("style")
         style.string = STYLE
         soup.head.append(style)
