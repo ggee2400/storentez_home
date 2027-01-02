@@ -259,7 +259,45 @@ PHONE_TIMINGS = {
 }
 CONTACT_FAQ = {"framer-t2k4c0-container","framer-1b42h7d-container","framer-15fh2v2-container","framer-1cj9fb8-container","framer-l4cyz9-container"}
 
+
+@lru_cache(maxsize=80)
+def module_entrances(url):
+    """Extract simple captured scroll-effect definitions without executing bundles."""
+    try:
+        path = asset_path(CDN + url[len("/_assets"):])
+        if not path.is_file() or path.stat().st_size > 3*1024*1024:
+            return {}
+        source = path.read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return {}
+    result = {}
+    for hit in re.finditer(r"__framer__animate:\{transition:([\w$]+)\},__framer__animateOnce:(!0|!1),__framer__enter:([\w$]+),__framer__exit:([\w$]+),__framer__styleAppearEffectEnabled:!0", source):
+        part = source[hit.end():hit.end()+1800]
+        # Limit matching to the props of this component, or the rich-text wrapper.
+        part = part.split("__framer__animate:",1)[0]
+        threshold = re.search(r"__framer__threshold:([\d.]+)", part)
+        classes = re.findall(r"className:\x60(framer-[\w-]+)(?: [^\x60]*)?\x60",part)
+        cls = next((x for x in classes if not x.startswith("framer-styles-preset-")),None)
+        defs = re.findall(r"(?<![\w$])"+re.escape(hit.group(1))+r"=\{([^{}]{1,500})\}",source)
+        if not cls or not defs or not threshold:
+            continue
+        config = transition_fields(defs[-1])
+        if config.get("type") not in {"spring","tween"}:
+            continue
+        result[cls] = {"transition":config,"threshold":float(threshold.group(1))}
+    return result
+
+def collect_entrances(original):
+    result = {}
+    urls = [x["href"] for x in original.select('link[rel="modulepreload"][href]')]
+    urls += [x["src"] for x in original.select("script[data-framer-bundle][src]")]
+    for url in urls:
+        if url.startswith("/_assets/") and url.endswith(".mjs"):
+            result.update(module_entrances(url))
+    return result
+
 def restore_captured_settings(soup, original, route):
+    captured = collect_entrances(original)
     # Keep original hero presets, including tablet/phone variants, as inert JSON.
     presets = original.select_one("#__framer__appearAnimationsContent")
     breakpoints = original.select_one("#__framer__breakpoints")
@@ -285,6 +323,7 @@ def restore_captured_settings(soup, original, route):
         classes = tag.get("class",[])
         known = next((SCROLL_TIMINGS[k] for k in classes if k in SCROLL_TIMINGS),None)
         phone = next((PHONE_TIMINGS[k] for k in classes if k in PHONE_TIMINGS),None)
+        exact = next((captured[k] for k in classes if k in captured),None)
         is_word = tag.has_attr("data-stz-word")
         if is_word:
             is_hero = route == "/" and ("translateY(20px)" in tag["data-stz-enter"])
@@ -297,13 +336,19 @@ def restore_captured_settings(soup, original, route):
             if any(k in CONTACT_FAQ for k in classes):
                 delay,duration,threshold = 0,.8,.5
             pdelay,pduration,pthreshold = phone or (delay,duration,threshold)
-            config = {"desktop":{"type":"spring","bounce":.2,"duration":duration,"delay":delay},
-                      "phone":{"type":"spring","bounce":.2,"duration":pduration,"delay":pdelay},
-                      "threshold":threshold,"phoneThreshold":pthreshold,"sourceMatched":known is not None or any(k in CONTACT_FAQ for k in classes)}
+            desktop = {"type":"spring","bounce":.2,"duration":duration,"delay":delay}
+            mobile = {"type":"spring","bounce":.2,"duration":pduration,"delay":pdelay}
+            if exact and known is None and not any(k in CONTACT_FAQ for k in classes):
+                desktop = exact["transition"]
+                threshold = exact["threshold"]
+                if phone is None:
+                    mobile, pthreshold = desktop, threshold
+            config = {"desktop":desktop,"phone":mobile,"threshold":threshold,"phoneThreshold":pthreshold,
+                      "sourceMatched":exact is not None or known is not None or any(k in CONTACT_FAQ for k in classes)}
         tag["data-stz-preset"] = json.dumps(config,separators=(",",":"))
     # Restore known source class names that include responsive hidden classes.
     if route == "/":
-        for cls, x, y in (("framer-kqyn4f",-30,30),("framer-1sodgza",-30,15),
+        for cls, x, y in (("framer-1a6stmn",30,0),("framer-kqyn4f",-30,30),("framer-1sodgza",-30,15),
                           ("framer-cprzte",0,20),("framer-19mli30",-15,-15),("framer-1x560ji",-25,-25)):
             for tag in soup.find_all(class_=cls):
                 tag["data-stz-loop"] = json.dumps({"x":x,"y":y,"seconds":5,"delay":0,"alternate":True,
