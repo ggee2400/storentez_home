@@ -3,12 +3,12 @@ set -Eeuo pipefail
 umask 022
 cd /opt/storentez/current
 REL=$(pwd -P)
-REV=36a514cf56766bb3d08a282bad60e2c5c702226d
+REV=91457ea5ff8b73b20cc451656501ed347a87176e
 URL="https://raw.githubusercontent.com/ggee2400/storentez_home/$REV"
 STAGE=$(mktemp -d)
 BACKUP="/var/backups/storentez/sitewide-$(date +%Y%m%d-%H%M%S)"
 install -d -m 700 "$BACKUP"
-FILES=(assets/sites/3kyggYn2zEOsUx2uAostNa/JNwm9B1iEH3c3MrmEEuky7s7o_0mqFG9vI8v8AWgfL0.BgqT9b5O.mjs app.py project_assistant.py build_fast_home.py blog_pages.py site_motion.py assets/showcase/site-motion.mjs assets/showcase/projects.mjs test_public_performance.py test_fast_site.py test_fast_home.py assets/showcase/ai-experience.mjs assets/showcase/contact-form.mjs assets/showcase/fast-home.mjs)
+FILES=(site/power-ups/index.html assets/sites/3kyggYn2zEOsUx2uAostNa/JNwm9B1iEH3c3MrmEEuky7s7o_0mqFG9vI8v8AWgfL0.BgqT9b5O.mjs app.py project_assistant.py build_fast_home.py blog_pages.py site_motion.py assets/showcase/site-motion.mjs assets/showcase/projects.mjs test_public_performance.py test_fast_site.py test_fast_home.py assets/showcase/ai-experience.mjs assets/showcase/contact-form.mjs assets/showcase/fast-home.mjs)
 GENERATED=(fast-home.html fast-pages fast-assets-map.json)
 APPLIED=0
 cleanup(){
