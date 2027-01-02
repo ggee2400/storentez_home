@@ -15,7 +15,10 @@ from urllib.parse import urlsplit
 
 import requests
 from flask import Blueprint, current_app, jsonify, request
-from contact_inbox import connect
+from contact_inbox import connect, ALLOWED, MAX_FILE
+from pathlib import Path
+from werkzeug.utils import secure_filename
+from werkzeug.exceptions import RequestEntityTooLarge
 
 assistant = Blueprint("project_assistant", __name__)
 _lock = threading.Lock()
@@ -134,7 +137,35 @@ def auto_schema(db):
         email_status TEXT NOT NULL DEFAULT 'pending'
     )""")
 
-def auto_save(chat_id, messages, complete=False):
+def read_chat_files():
+    files = [item for item in request.files.getlist("attachments") if item.filename]
+    if len(files) > 3:
+        raise ValueError("Choose up to 3 attachments.")
+    attachments = []
+    for item in files:
+        name = secure_filename(item.filename)
+        if not name or len(name) > 220 or Path(name).suffix.lower() not in ALLOWED:
+            raise ValueError("Unsupported attachment type or filename.")
+        content = item.stream.read(MAX_FILE + 1)
+        if not content or len(content) > MAX_FILE:
+            raise ValueError("Each attachment must be non-empty and no larger than 10 MB.")
+        attachments.append((name, len(content), sqlite3.Binary(content)))
+    return attachments
+
+def save_chat_files(db, request_id, attachments):
+    if not attachments:
+        return
+    count = db.execute("SELECT count(*) FROM contact_attachments WHERE request_id=?", (request_id,)).fetchone()[0]
+    for name, size, content in attachments:
+        duplicate = db.execute("SELECT 1 FROM contact_attachments WHERE request_id=? AND filename=? AND size_bytes=? AND content=? LIMIT 1", (request_id,name,size,content)).fetchone()
+        if duplicate:
+            continue
+        if count >= 3:
+            raise ValueError("This conversation can contain up to 3 attachments. Start a new chat for more files.")
+        db.execute("INSERT INTO contact_attachments (request_id,filename,size_bytes,content) VALUES (?,?,?,?)", (request_id,name,size,content))
+        count += 1
+
+def auto_save(chat_id, messages, complete=False, attachments=()):
     """Save before calling Gemini; abandoned chats therefore survive navigation."""
     chat_id = str(uuid.UUID(chat_id))
     db = connect()
@@ -155,8 +186,10 @@ def auto_save(chat_id, messages, complete=False):
             if len(messages) < len(old) or messages[:len(old)] != old:
                 raise ValueError("Conversation is out of date. Start a new chat.")
             if old == messages:
+                save_chat_files(db, existing[0], attachments)
                 db.commit()
                 return existing[2], None
+            save_chat_files(db, existing[0], attachments)
             db.execute("UPDATE contact_requests SET message=? WHERE id=?", (summary, existing[0]))
             db.execute("UPDATE ai_auto_chats SET transcript=?,revision=revision+1,updated_at=?,due_at=?,email_status='pending' WHERE chat_id=?",
                        (json.dumps(messages, ensure_ascii=False), now, now if complete else now+120, chat_id))
@@ -166,6 +199,7 @@ def auto_save(chat_id, messages, complete=False):
             cursor = db.execute(
                 "INSERT INTO contact_requests (reference,created_at,name,email,company,phone,message,project) VALUES (?,?,?,?,?,?,?,?)",
                 (reference, datetime.now(timezone.utc).isoformat(), "Website visitor", "", "", "", summary, "ai"))
+            save_chat_files(db, cursor.lastrowid, attachments)
             db.execute("INSERT INTO ai_auto_chats (chat_id,request_id,transcript,revision,updated_at,due_at) VALUES (?,?,?,?,?,?)",
                        (chat_id, cursor.lastrowid, json.dumps(messages, ensure_ascii=False), 1, now, now if complete else now+120))
         db.commit()
@@ -182,9 +216,23 @@ def project_assistant():
         return jsonify(mode="ai" if enabled() else "guided")
     if not origin_valid():
         return error("Invalid origin", 403)
-    if (request.content_length or 0) > 80000:
+    multipart = request.mimetype == "multipart/form-data"
+    if (request.content_length or 0) > (32 * 1024 * 1024 if multipart else 80000):
         return error("Request is too long", 413)
-    data = request.get_json(silent=True)
+    attachments = []
+    if multipart:
+        try:
+            raw = request.form.get("payload", "")
+            if len(raw.encode("utf-8")) > 80000:
+                return error("Request is too long", 413)
+            data = json.loads(raw)
+            attachments = read_chat_files()
+        except RequestEntityTooLarge:
+            return error("The total upload is too large.", 413)
+        except ValueError as exc:
+            return error(str(exc))
+    else:
+        data = request.get_json(silent=True)
     if not isinstance(data, dict):
         return error("Invalid request")
     action = data.get("action", "chat")
@@ -196,13 +244,15 @@ def project_assistant():
         return error(str(exc))
     chat_id = data.get("chat_id")
     capture = action == "chat" and chat_id is not None
+    if multipart and not capture:
+        return error("Attachments require a saved project chat.")
     if capture:
         if not budget(_auto_calls, 40, 60):
             return error("The assistant is busy. Please try again shortly.", 429)
         if data.get("sharing_notice") is not True or not isinstance(chat_id, str) or len(chat_id) > 64:
             return error("Please read the chat sharing notice.")
         try:
-            reference, replay = auto_save(chat_id, messages)
+            reference, replay = auto_save(chat_id, messages, attachments=attachments)
             if replay is not None:
                 return jsonify(mode="ai" if enabled() else "guided", reply=replay, reference=reference, saved=True)
         except ValueError as exc:
