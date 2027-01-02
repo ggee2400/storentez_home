@@ -3,7 +3,7 @@ set -Eeuo pipefail
 umask 022
 cd /opt/storentez/current
 REL=$(pwd -P)
-REV=b0061e5c88669b3061b0b5d9417b89897bfa7d9c
+REV=11ca7af509c0e9ee89d1f60d459815a54229ba43
 URL="https://raw.githubusercontent.com/ggee2400/storentez_home/$REV"
 STAGE=$(mktemp -d)
 BACKUP="/var/backups/storentez/sitewide-$(date +%Y%m%d-%H%M%S)"
@@ -71,6 +71,8 @@ grep -q "/_assets/showcase/site-motion.mjs" "$STAGE/home.html"
 grep -q "stz-integration-vein-style" "$STAGE/home.html"
 grep -q "stz-vein-pulse" "$STAGE/home.html"
 grep -q "paper-fold" "$STAGE/live-ai.mjs"
+grep -q "launcher-robot" "$STAGE/live-ai.mjs"
+grep -q "robot-antenna" "$STAGE/live-ai.mjs"
 grep -q "data-chat-open" "$STAGE/live-ai.mjs"
 curl -fsS --max-time 20 https://storentez.com/_assets/showcase/site-motion.mjs -o "$STAGE/live-motion.mjs"
 grep -q "stz-avatar-orbit" "$STAGE/live-motion.mjs"
@@ -79,5 +81,5 @@ grep -q "stz-original-nav-style" "$STAGE/home.html"
 curl -fsS --max-time 20 https://storentez.com/_assets/sites/3kyggYn2zEOsUx2uAostNa/JNwm9B1iEH3c3MrmEEuky7s7o_0mqFG9vI8v8AWgfL0.BgqT9b5O.mjs -o "$STAGE/live-video.mjs"
 grep -q "wzJ9tkUW0sk" "$STAGE/live-video.mjs"
 if grep -q "8AHPXm9Y6mI" "$STAGE/live-video.mjs"; then echo "Old video still present"; exit 1; fi
-echo "STORENTEZ_ORIGINAL_MOBILE_MENU_RESTORED"
+echo "STORENTEZ_ROBOT_LAUNCHER_UPDATED"
 echo "Backup: $BACKUP"
