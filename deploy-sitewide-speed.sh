@@ -3,7 +3,7 @@ set -Eeuo pipefail
 umask 022
 cd /opt/storentez/current
 REL=$(pwd -P)
-REV=e7a9c9babec3b2d3f84c4415e0a6e597b6ed3ef7
+REV=9dadba7337ff273b56975462550940192fdc5a32
 URL="https://raw.githubusercontent.com/ggee2400/storentez_home/$REV"
 STAGE=$(mktemp -d)
 BACKUP="/var/backups/storentez/sitewide-$(date +%Y%m%d-%H%M%S)"
@@ -72,6 +72,8 @@ grep -q "stz-integration-vein-style" "$STAGE/home.html"
 grep -q "stz-vein-pulse" "$STAGE/home.html"
 grep -q "liquidTiles(open)" "$STAGE/live-ai.mjs"
 grep -q "liquid-tile" "$STAGE/live-ai.mjs"
+grep -q "const cols=2,rows=3;" "$STAGE/live-ai.mjs"
+grep -q "liquid-metal-rim" "$STAGE/live-ai.mjs"
 if grep -q "journal-cover" "$STAGE/live-ai.mjs"; then echo "Old journal effect remains"; exit 1; fi
 curl -fsS --max-time 20 https://storentez.com/_assets/showcase/fast-home.mjs -o "$STAGE/live-faq.mjs"
 grep -q "stz-original-accordion-motion" "$STAGE/live-faq.mjs"
