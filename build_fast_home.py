@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Comment
 from blog_pages import _reveal, _absolute_links, render_blog
-from site_motion import collect_loops, attach_loops, attach_motion_script, remove_error_navigation, attach_integration_veins, attach_original_mobile_nav
+from site_motion import collect_loops, attach_loops, attach_motion_script, remove_error_navigation, attach_integration_veins, attach_original_mobile_nav, restore_captured_settings
 from mirror import ROOT, SITE, CDN, asset_path, download_asset
 
 PUBLIC = ROOT / "fast-public"
@@ -98,7 +98,7 @@ def build(warm=False, route="/", output=None, shared=None):
     raw = render_blog(source, route, SITE / "blog") if is_blog else source.read_text(encoding="utf-8")
     soup = BeautifulSoup(raw, "html.parser")
     if not runtime:
-        original = BeautifulSoup(source.read_text(encoding="utf-8"), "html.parser") if is_blog else soup
+        original = BeautifulSoup(source.read_text(encoding="utf-8"), "html.parser")
         captured_loops = collect_loops(original)
     if not runtime and not is_blog:
         for script in list(soup.find_all("script")):
@@ -136,6 +136,7 @@ def build(warm=False, route="/", output=None, shared=None):
         remove_error_navigation(soup, runtime=runtime)
     if not runtime:
         attach_loops(soup, captured_loops)
+        restore_captured_settings(soup, original, route)
         if route == '/':
             attach_integration_veins(soup)
         if not is_blog:
