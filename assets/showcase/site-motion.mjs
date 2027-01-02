@@ -99,11 +99,31 @@ document.addEventListener('visibilitychange',syncVeins);
 reduced.addEventListener?.('change',syncVeins);
 
 
-// Morph the two captured mobile menu bars into the close X.
-const navMotion=document.createElement('style');
-navMotion.textContent='[data-framer-name="Navigation Close - Phone"] [aria-controls][data-framer-name="Icon"]>div[data-framer-name="Top"],[data-framer-name="Navigation Close - Phone"] [aria-controls][data-framer-name="Icon"]>div[data-framer-name="Bottom"]{transition:top .38s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1)!important;transform-origin:center!important}[data-framer-name="Navigation Close - Phone"] [aria-expanded="true"][data-framer-name="Icon"]>div[data-framer-name="Top"]{top:calc(50% - 1px)!important;transform:rotate(45deg)!important}[data-framer-name="Navigation Close - Phone"] [aria-expanded="true"][data-framer-name="Icon"]>div[data-framer-name="Bottom"]{top:calc(50% - 1px)!important;transform:rotate(-45deg)!important}@media(prefers-reduced-motion:no-preference){.stz-fast-menu[data-open],.stz-blog-mobile-menu[data-open]{animation:stz-nav-drop .38s cubic-bezier(.22,1,.36,1) both;transform-origin:top center}@keyframes stz-nav-drop{from{opacity:0;transform:translateY(-9px) scaleY(.93)}to{opacity:1;transform:none}}}@media(prefers-reduced-motion:reduce){[data-framer-name="Navigation Close - Phone"] [aria-controls][data-framer-name="Icon"]>div{transition:none!important}}';
-document.head.append(navMotion);
-
+// Native replay of the captured phone navigation variants.
+document.querySelectorAll('[data-stz-native-nav]').forEach(header=>{
+  const toggle=header.querySelector('.framer-gt18vs');
+  const menu=header.querySelector('.framer-1eh9vfa-container');
+  const overlay=header.querySelector('.framer-116ya7h');
+  if(!toggle||!menu||!overlay)return;
+  let timer;
+  const open=()=>header.hasAttribute('data-stz-nav-open');
+  const apply=value=>{
+    header.toggleAttribute('data-stz-nav-open',value);
+    header.classList.toggle('framer-v-mz5kpx',!value);
+    header.classList.toggle('framer-v-1cml3ff',value);
+    toggle.setAttribute('aria-expanded',String(value));
+    toggle.setAttribute('aria-label',value?'Close navigation':'Open navigation');
+    menu.setAttribute('aria-hidden',String(!value));
+    menu.toggleAttribute('inert',!value);
+  };
+  const setOpen=value=>{clearTimeout(timer);timer=setTimeout(()=>apply(value),reduced.matches?0:100)};
+  toggle.addEventListener('click',()=>setOpen(!open()));
+  toggle.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle.click()}});
+  overlay.addEventListener('click',()=>setOpen(false));
+  menu.addEventListener('click',e=>{if(e.target.closest('a'))setOpen(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open()){setOpen(false);toggle.focus({preventScroll:true})}});
+  matchMedia('(min-width:810px)').addEventListener?.('change',e=>{if(e.matches){clearTimeout(timer);apply(false)}});
+});
 
 // Restore the five-avatar orbit on the Business automation card, including its
 // phone variant (the original Framer component disabled the parent transform there).
