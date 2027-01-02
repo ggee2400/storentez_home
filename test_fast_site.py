@@ -1,4 +1,5 @@
 import unittest
+import json
 from pathlib import Path
 from bs4 import BeautifulSoup
 from app import app
@@ -19,6 +20,8 @@ class FastSiteTest(unittest.TestCase):
                         self.assertIsNone(soup.select_one("script[data-framer-bundle]"))
                         self.assertFalse([a for a in soup.select("a[href]") if a.get_text(strip=True) == "404"])
                         self.assertIsNotNone(soup.select_one('script[src="/_assets/showcase/site-motion.mjs"]'))
+                        for tag in soup.select("[data-stz-enter]"):
+                            self.assertTrue(tag.has_attr("data-stz-preset") or tag.has_attr("data-stz-appear-key"))
                     self.assertIsNotNone(soup.select_one("#stz-no-error-nav"))
                     if path == "/contact":
                         self.assertTrue(soup.select("form.framer-q62u99 button[type=submit]"))
@@ -35,6 +38,16 @@ class FastSiteTest(unittest.TestCase):
             self.assertGreater(len(soup.select("[data-stz-enter]")),20)
             self.assertTrue(soup.select("[data-stz-word]"))
             self.assertTrue(soup.select(".framer-1a6stmn[data-stz-loop]"))
+            original = BeautifulSoup((root/"site"/"index.html").read_text(),"html.parser")
+            captured = json.loads(original.select_one("#__framer__appearAnimationsContent").string)
+            restored = json.loads(soup.select_one("#stz-original-appear").string)["presets"]
+            self.assertEqual(captured,restored)
+            self.assertEqual(restored["naz84"]["igtmte"]["animate"]["transition"]["delay"],.1)
+            self.assertEqual(restored["naz84"]["default"]["animate"]["transition"]["delay"],.2)
+            self.assertEqual(json.loads(soup.select_one(".framer-1a6stmn[data-stz-loop]")["data-stz-loop"])["seconds"],5)
+            footer = soup.select_one(".framer-1av08z4[data-stz-preset]")
+            self.assertIsNotNone(footer)
+            self.assertEqual(json.loads(footer["data-stz-preset"])["desktop"]["delay"],1)
         with client.get("/this-page-does-not-exist/test") as response:
             self.assertEqual(response.status_code,404)
             self.assertIn("no-store",response.headers["Cache-Control"])
@@ -45,6 +58,12 @@ class FastSiteTest(unittest.TestCase):
             self.assertNotIn("provider",response.json)
         with client.get("/_assets/showcase/ai-experience.mjs") as response:
             self.assertNotIn(b"gemini",response.data.lower())
+            self.assertIn(b"journal-cover",response.data)
+            self.assertIn(b"journal-leaf",response.data)
+            self.assertNotIn(b"paper-fold",response.data)
+        with client.get("/_assets/showcase/original-motion-engine.mjs") as response:
+            self.assertEqual(response.status_code,200)
+            self.assertIn(b"animateAppearEffects",response.data)
         with client.get("/chat-privacy") as response:
             self.assertNotIn(b"gemini",response.data.lower())
             self.assertIn(b"third-party AI service",response.data)
