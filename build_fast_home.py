@@ -25,7 +25,6 @@ ASSET = re.compile(r"""(?:/_assets/)[^<>"'\x60\s\\(),;]+""")
 EXT = {".png",".jpg",".jpeg",".webp",".avif",".gif",".svg",".ico",".woff",".woff2"}
 BRAND = {"wXnyZRIxNTskCYfZxaUW8sl0bo":"header.svg","eDQ7HIqAK4kdYZ3DQ5CyZeQqhV0":"footer.svg","k1nDp5coKhmkbZjPAmSKhLZETA":"emblem.svg","qFI9mNVjll1GethbbZE3aHfnMYY":"favicon.png","f3BE62cPHjDKlnX96Ec1fPR4o0":"apple-touch-icon.png"}
 STYLE = """
-.stz-faq-wrap{height:auto!important;min-height:60px!important}.stz-faq-card{height:auto!important;min-height:60px;flex-direction:column!important;overflow:visible!important}.stz-faq-card [data-framer-name="question"]{cursor:pointer;width:100%}.stz-faq-answer{padding:0 22px 20px;color:#606266;font:400 15px/1.65 Inter,Arial,sans-serif;width:100%;box-sizing:border-box}.stz-faq-answer[hidden]{display:none!important}.stz-faq-card[data-stz-open] .framer-1d84p0r{transform:rotate(90deg)!important}
 
 [data-framer-name="Navigation Close - Phone"] [data-framer-name="Icon"]{cursor:pointer}
 .stz-fast-menu{display:none;position:fixed;top:78px;left:12px;right:12px;z-index:10000;background:#fff;box-shadow:0 12px 30px #14172820;border-radius:16px;padding:18px;flex-direction:column;gap:15px}
