@@ -38,7 +38,7 @@ function originalAppear(node){
     animator.animateAppearEffects({[key]:{default:JSON.parse(JSON.stringify(chosen))}},(_selector,frames,options)=>{
       for(const [property,values] of Object.entries(frames)){
         const opts=options[property]||{};
-        track(node.animate({[property]:values},{...opts,easing:opts.ease||'linear',fill:'backwards'}));
+        track(node.animate({[property]:values},{...opts,easing:Array.isArray(opts.ease)?'cubic-bezier('+opts.ease.join(',')+')':(opts.ease||'linear'),fill:'backwards'}));
       }
     },'data-stz-appear-key','__Appear_Animation_Transform__',false);
     return true;
@@ -193,3 +193,21 @@ window.addEventListener('resize',scheduleScrollMotion,{passive:true});
 document.addEventListener('visibilitychange',scheduleScrollMotion);
 reduced.addEventListener?.('change',scheduleScrollMotion);
 scheduleScrollMotion();
+
+
+// Captured Button component W6y9wrJ3i: 500ms tween, [.93,.21,.42,.97],
+// outgoing/incoming faces +60/-60 degrees and the original arrow offset.
+const hoverStyle=document.createElement('style');hoverStyle.id='stz-original-button-motion';
+hoverStyle.textContent='@media(prefers-reduced-motion:no-preference){.framer-6b5Cj.framer-bqz5sa{transition:box-shadow .5s cubic-bezier(.93,.21,.42,.97)}.framer-6b5Cj .framer-v4n5r8,.framer-6b5Cj .framer-c18nxt{transition:transform .5s cubic-bezier(.93,.21,.42,.97),opacity .5s cubic-bezier(.93,.21,.42,.97)!important;transform-origin:center}.framer-6b5Cj .framer-c18nxt{top:50%!important;bottom:auto!important;transform:translate(-50%,calc(-50% + 12px)) perspective(500px) rotateX(-60deg)!important;pointer-events:none}.framer-6b5Cj[data-stz-hover] .framer-v4n5r8{opacity:0!important;transform:perspective(500px) translateY(-12px) rotateX(60deg)!important}.framer-6b5Cj[data-stz-hover] .framer-c18nxt{opacity:1!important;transform:translate(-50%,-50%) perspective(500px) rotateX(0deg)!important}.framer-6b5Cj .framer-1fqvifk,.framer-6b5Cj .framer-11ocdt1{transition:opacity .5s cubic-bezier(.93,.21,.42,.97),transform .5s cubic-bezier(.93,.21,.42,.97)!important}.framer-6b5Cj[data-stz-hover] .framer-1fqvifk{opacity:0!important;transform:translateX(21px)}.framer-6b5Cj[data-stz-hover] .framer-11ocdt1{opacity:1!important;transform:translateX(21px)}.framer-6b5Cj.framer-v-bqz5sa[data-stz-hover]{box-shadow:0 10px 24px rgba(82,53,239,.6)!important}}';
+document.head.append(hoverStyle);
+document.querySelectorAll('.framer-6b5Cj.framer-bqz5sa').forEach(button=>{
+  const duplicate=button.querySelector('.framer-c18nxt');duplicate?.setAttribute('aria-hidden','true');
+  const set=value=>button.toggleAttribute('data-stz-hover',value);
+  button.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')set(true)});
+  button.addEventListener('pointerleave',()=>set(false));
+  button.addEventListener('focus',()=>set(button.matches(':focus-visible')));
+  button.addEventListener('blur',()=>set(false));
+  button.addEventListener('pointerdown',()=>set(true));
+  button.addEventListener('pointerup',e=>{if(e.pointerType==='touch')set(false)});
+  button.addEventListener('pointercancel',()=>set(false));
+});
