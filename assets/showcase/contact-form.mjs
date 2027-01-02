@@ -1,4 +1,4 @@
-import { projectDescription, projects, aiProject } from './project-types.mjs';
+import { projectDescription, projects } from './project-types.mjs';
 
 const loadingStyle=document.createElement('style');
 loadingStyle.textContent=`button[data-stz-loading]{position:relative!important;pointer-events:none!important;opacity:1!important;min-height:40px}button[data-stz-loading]>*{visibility:hidden!important}button[data-stz-loading]::after{content:"";position:absolute;top:50%;left:50%;width:20px;height:20px;border:2px solid #ffffff60;border-top-color:#fff;border-radius:50%;animation:stzFormSpin .8s linear infinite}@keyframes stzFormSpin{to{transform:translate(-50%,-50%) rotate(360deg)}from{transform:translate(-50%,-50%) rotate(0)}}@media(prefers-reduced-motion:reduce){button[data-stz-loading]::after{animation:none;transform:translate(-50%,-50%)}}`;
@@ -10,7 +10,7 @@ if (/^\/contact\/?$/.test(location.pathname)) {
   if (new URLSearchParams(location.search).get('assistant') === '1') {
     try { const brief = sessionStorage.getItem('storentez-ai-brief'); if (brief) prefill += '\n\n' + brief; } catch {}
   }
-  const project = [...projects, aiProject].find(p => p.slug === new URLSearchParams(location.search).get('project'));
+  const project = projects.find(p => p.slug === new URLSearchParams(location.search).get('project'));
   const initialized = new WeakSet();
   const busy = new WeakSet();
   const field = (form, placeholder) => form.querySelector('[placeholder="' + placeholder + '"]');
@@ -108,3 +108,4 @@ if(/^\/waitlist\/?$/.test(location.pathname)){
     finally{busy.delete(form);loading(button,false)}
   },true);
 }
+

@@ -1,3 +1,5 @@
+export const aiProject = {slug:'ai',title:'AI-powered solutions',detail:'AI agents, automation, knowledge systems, predictive analytics, computer vision and AI-first applications.'};
+
 export const projects = [
   {
     "slug": "school",
@@ -48,14 +50,15 @@ export const projects = [
     "slug": "inventory",
     "title": "Inventory management",
     "detail": "Stock control, receiving and reorders."
-  }
+  },
+  aiProject
 ];
 
-export const aiProject = {slug:'ai',title:'AI-powered solutions',detail:'AI agents, automation, knowledge systems, predictive analytics, computer vision and AI-first applications.'};
+
 
 export function projectDescription(search) {
   const slug = new URLSearchParams(search).get('project');
-  const project = [...projects, aiProject].find(item => item.slug === slug);
+  const project = projects.find(item => item.slug === slug);
   if (!project) return '';
 
   return [
@@ -65,3 +68,4 @@ export function projectDescription(search) {
     'Additional requirements:',
   ].join('\n\n');
 }
+
