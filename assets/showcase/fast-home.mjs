@@ -58,7 +58,7 @@ const layoutSpring=faqSpring({duration:600,bounce:.2});
 const answerSpring=faqSpring({stiffness:300,damping:40,mass:1});
 const faqStyle=document.createElement('style');
 faqStyle.id='stz-original-accordion-motion';
-faqStyle.textContent='.stz-faq-wrap{height:auto!important;min-height:60px!important}.stz-faq-card{height:auto!important;min-height:60px!important;overflow:hidden!important}.stz-faq-card .stz-faq-answer{display:block;width:100%;height:0;overflow:hidden;padding:0!important;box-sizing:border-box}.stz-faq-answer[hidden]{display:none!important}.stz-faq-answer .stz-faq-inner{width:100%;box-sizing:border-box;padding:0 30px 30px}.stz-faq-answer .stz-faq-inner p{max-width:550px;margin:0;white-space:normal;overflow-wrap:break-word}.stz-faq-card .framer-1d84p0r{transform-origin:center}.stz-faq-card[data-stz-open] .framer-1d84p0r{transform:rotate(90deg)!important}@media(max-width:809.98px){.stz-faq-answer .stz-faq-inner{padding:0 20px 20px}.stz-faq-card .framer-ivou5h{padding-left:20px}}';
+faqStyle.textContent='.stz-faq-wrap{height:auto!important;min-height:60px!important}.stz-faq-card{height:auto!important;min-height:60px!important;overflow:hidden!important}.stz-faq-card .stz-faq-answer{display:block;width:100%;height:0;overflow:hidden;padding:0!important;box-sizing:border-box}.stz-faq-answer[hidden]{display:none!important}.stz-faq-answer .stz-faq-inner{width:100%;box-sizing:border-box;padding:0 30px 30px}.stz-faq-answer .stz-faq-inner p{max-width:550px;margin:0;white-space:normal;overflow-wrap:break-word}.stz-faq-card .framer-1d84p0r{transform-origin:center}@media(max-width:809.98px){.stz-faq-answer .stz-faq-inner{padding:0 20px 20px}.stz-faq-card .framer-ivou5h{padding-left:20px}}';
 document.head.append(faqStyle);
 document.querySelectorAll('[data-framer-name="question"]').forEach((question,index)=>{
   const answerText=faqAnswers[question.textContent.trim()];if(!answerText)return;
@@ -80,6 +80,7 @@ document.querySelectorAll('[data-framer-name="question"]').forEach((question,ind
     const previousPlus=plus?getComputedStyle(plus).transform:'none';
     animations.forEach(a=>a.cancel());animations=[];
     current=open;question.setAttribute('aria-expanded',String(open));card.toggleAttribute('data-stz-open',open);
+    if(plus)plus.style.transform=open?'rotate(90deg)':'rotate(0deg)';
     answer.hidden=false;
     answer.setAttribute('aria-hidden',String(!open));
     const targetHeight=open?inner.getBoundingClientRect().height:0;
