@@ -1,3 +1,4 @@
+import { animator } from './original-motion-engine.mjs';
 // Native homepage interactions; no React/Framer bootstrap required.
 const panel=document.querySelector('[data-framer-name="Testimonial 1"]');
 if(panel){
@@ -39,13 +40,64 @@ const faqAnswers={
   'How much does a project cost?':'Project costs depend on scope, complexity and support needs. Contact us for a tailored quote.',
   'Do you provide ongoing support?':'We can discuss maintenance, hosting, updates and technical support as part of your project or a separate support agreement.'
 };
+
+// Captured Accordion component: .6s spring with .2 bounce, and answer
+// entrance/exit using stiffness 300, damping 40, mass 1, y=20px.
+const faqReduced=matchMedia('(prefers-reduced-motion: reduce)');
+function faqSpring(settings){
+  const fallback={duration:600,easing:'cubic-bezier(.22,.8,.24,1)'};
+  try{
+    const generator=animator.spring({...settings,keyframes:[0,1]});
+    const samples=[];let t=0,s;
+    do{s=generator.next(t);samples.push(Number(s.value.toFixed(5)));t+=10}while(!s.done&&t<=10000);
+    const curve='linear('+samples.join(',')+')';
+    return {duration:Math.max(10,t-10),easing:CSS.supports('animation-timing-function',curve)?curve:fallback.easing};
+  }catch{return fallback}
+}
+const layoutSpring=faqSpring({duration:600,bounce:.2});
+const answerSpring=faqSpring({stiffness:300,damping:40,mass:1});
+const faqStyle=document.createElement('style');
+faqStyle.id='stz-original-accordion-motion';
+faqStyle.textContent='.stz-faq-wrap{height:auto!important;min-height:60px!important}.stz-faq-card{height:auto!important;min-height:60px!important;overflow:hidden!important}.stz-faq-card .stz-faq-answer{display:block;width:100%;height:0;overflow:hidden;padding:0!important;box-sizing:border-box}.stz-faq-answer[hidden]{display:none!important}.stz-faq-answer .stz-faq-inner{width:100%;box-sizing:border-box;padding:0 30px 30px}.stz-faq-answer .stz-faq-inner p{max-width:550px;margin:0;white-space:normal;overflow-wrap:break-word}.stz-faq-card .framer-1d84p0r{transform-origin:center}.stz-faq-card[data-stz-open] .framer-1d84p0r{transform:rotate(90deg)!important}@media(max-width:809.98px){.stz-faq-answer .stz-faq-inner{padding:0 20px 20px}.stz-faq-card .framer-ivou5h{padding-left:20px}}';
+document.head.append(faqStyle);
 document.querySelectorAll('[data-framer-name="question"]').forEach((question,index)=>{
   const answerText=faqAnswers[question.textContent.trim()];if(!answerText)return;
   const card=question.parentElement,wrap=card.parentElement;
-  const answer=document.createElement('div');answer.className='stz-faq-answer';answer.id='stz-faq-answer-'+index;answer.textContent=answerText;answer.hidden=true;
-  card.append(answer);card.classList.add('stz-faq-card');wrap.classList.add('stz-faq-wrap');
+  const answer=document.createElement('div');answer.className='stz-faq-answer';answer.id='stz-faq-answer-'+index;answer.hidden=true;
+  const inner=document.createElement('div');inner.className='stz-faq-inner';
+  const p=document.createElement('p');p.className='framer-text framer-styles-preset-1dpgerj';p.dataset.stylesPreset='HK62ugKMT';p.textContent=answerText;
+  inner.append(p);answer.append(inner);card.append(answer);
+  card.classList.add('stz-faq-card');wrap.classList.add('stz-faq-wrap');
   question.setAttribute('role','button');question.setAttribute('aria-controls',answer.id);question.setAttribute('aria-expanded','false');
-  const setOpen=open=>{answer.hidden=!open;question.setAttribute('aria-expanded',String(open));card.toggleAttribute('data-stz-open',open)};
-  question.addEventListener('click',()=>setOpen(answer.hidden));
+  if(!question.hasAttribute('tabindex'))question.tabIndex=0;
+  const plus=card.querySelector('.framer-1d84p0r');
+  let current=false,revision=0,animations=[];
+  const setOpen=open=>{
+    const version=++revision;
+    const previousHeight=answer.hidden?0:answer.getBoundingClientRect().height;
+    const previousOpacity=answer.hidden?0:Number(getComputedStyle(inner).opacity);
+    const previousTransform=answer.hidden?'translateY(20px)':getComputedStyle(inner).transform;
+    const previousPlus=plus?getComputedStyle(plus).transform:'none';
+    animations.forEach(a=>a.cancel());animations=[];
+    current=open;question.setAttribute('aria-expanded',String(open));card.toggleAttribute('data-stz-open',open);
+    answer.hidden=false;
+    answer.setAttribute('aria-hidden',String(!open));
+    const targetHeight=open?inner.getBoundingClientRect().height:0;
+    const finish=()=>{
+      if(version!==revision)return;
+      answer.style.height=open?'auto':'0px';answer.hidden=!open;
+      inner.style.opacity='';inner.style.transform='';
+      animations.forEach(a=>a.cancel());animations=[];
+    };
+    if(faqReduced.matches||!answer.animate){finish();return}
+    answer.style.height=targetHeight+'px';
+    inner.style.opacity=open?'1':'0';
+    inner.style.transform=open?'none':'translateY(20px)';
+    animations.push(answer.animate([{height:previousHeight+'px'},{height:targetHeight+'px'}],{...layoutSpring,fill:'both'}));
+    animations.push(inner.animate([{opacity:previousOpacity,transform:previousTransform},{opacity:open?1:0,transform:open?'none':'translateY(20px)'}],{...answerSpring,fill:'both'}));
+    if(plus)animations.push(plus.animate([{transform:previousPlus},{transform:open?'rotate(90deg)':'rotate(0deg)'}],{...layoutSpring,fill:'both'}));
+    Promise.allSettled(animations.map(a=>a.finished)).then(finish);
+  };
+  question.addEventListener('click',()=>setOpen(!current));
   question.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();question.click()}});
 });
