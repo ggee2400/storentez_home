@@ -58,9 +58,16 @@ class FastSiteTest(unittest.TestCase):
             self.assertNotIn("provider",response.json)
         with client.get("/_assets/showcase/ai-experience.mjs") as response:
             self.assertNotIn(b"gemini",response.data.lower())
-            self.assertIn(b"journal-cover",response.data)
-            self.assertIn(b"journal-leaf",response.data)
+            self.assertIn(b"liquidTiles(open)",response.data)
+            self.assertIn(b"liquid-tile",response.data)
+            self.assertIn(b"liquid-sheen",response.data)
+            self.assertNotIn(b"journal-cover",response.data)
             self.assertNotIn(b"paper-fold",response.data)
+        with client.get("/_assets/showcase/fast-home.mjs") as response:
+            self.assertEqual(response.status_code,200)
+            self.assertIn(b"stz-original-accordion-motion",response.data)
+            self.assertIn(b"duration:600,bounce:.2",response.data)
+            self.assertIn(b"stiffness:300,damping:40,mass:1",response.data)
         with client.get("/_assets/showcase/original-motion-engine.mjs") as response:
             self.assertEqual(response.status_code,200)
             self.assertIn(b"animateAppearEffects",response.data)
