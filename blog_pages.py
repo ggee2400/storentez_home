@@ -4,7 +4,7 @@ import re
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
-from site_motion import mark_entrance, remove_error_navigation, attach_motion_script
+from site_motion import mark_entrance, remove_error_navigation, attach_motion_script, attach_original_mobile_nav
 
 MOBILE_STYLE = """
 .stz-blog-mobile-menu{display:none;padding:12px 18px 18px;background:#fff;
@@ -119,26 +119,7 @@ def render_blog(target, path, blog_dir):
     if path.strip("/") == "blog":
         _append_remaining_posts(soup, blog_dir)
     _reveal(soup)
-    header = soup.select_one('[data-framer-name="Navigation Close - Phone"]')
-    if header:
-        toggle = header.select_one('[data-framer-name="Icon"]')
-        if toggle:
-            toggle["role"] = "button"
-            toggle["aria-label"] = "Open navigation"
-            toggle["aria-expanded"] = "false"
-            toggle["aria-controls"] = "stz-blog-mobile-menu"
-            menu = soup.new_tag("nav", id="stz-blog-mobile-menu", attrs={"class": "stz-blog-mobile-menu", "aria-label": "Mobile navigation"})
-            for href, text in [("/", "Home"), ("/about", "About"), ("/blog", "Blog"), ("/changelog", "Updates"), ("/power-ups", "Solutions"), ("/contact", "Get a quote")]:
-                anchor = soup.new_tag("a", href=href)
-                anchor.string = text
-                menu.append(anchor)
-            header.append(menu)
-            style = soup.new_tag("style")
-            style.string = MOBILE_STYLE
-            soup.head.append(style)
-            script = soup.new_tag("script")
-            script.string = MOBILE_SCRIPT
-            soup.body.append(script)
+    attach_original_mobile_nav(soup, "stz-blog-mobile-menu")
     ai_script = soup.new_tag("script", type="module", src="/_assets/showcase/ai-experience.mjs")
     soup.body.append(ai_script)
     remove_error_navigation(soup)
