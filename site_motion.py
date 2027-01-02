@@ -151,3 +151,76 @@ def attach_integration_veins(soup):
         style = soup.new_tag("style", id="stz-integration-vein-style")
         style.string = VEIN_CSS
         soup.head.append(style)
+
+
+# Captured Navigation / Nav - Open variants from script_main.C1AiZIPx.mjs.
+# Keep the original link typography, order, dimensions, overlay and colours.
+NAV_STYLE = """
+.framer-X4rtT[data-stz-native-nav] .framer-1eh9vfa-container{
+  position:absolute;top:50px;left:0;right:0;width:unset;z-index:2;
+  visibility:hidden;pointer-events:none;opacity:0;
+  transform:translateY(-8px);transform-origin:top center;
+  transition:opacity .4s ease,transform .4s cubic-bezier(.22,.8,.24,1),visibility 0s linear .4s;
+}
+.framer-X4rtT[data-stz-native-nav] .framer-LGcAX.framer-v-3z45sm{
+  background-color:var(--token-4a707b9d-a31e-4c43-92fb-0b65962a4be7,#fff);
+  box-shadow:0 15px 20px rgba(45,30,133,.1);width:100%;box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;padding:20px;
+}
+.framer-X4rtT[data-stz-native-nav] .framer-116ya7h{
+  position:absolute;top:60px;left:0;right:0;height:100vh;height:100dvh;z-index:0;
+  background-color:rgba(16,16,17,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity 1.5s ease,visibility 0s linear 1.5s;
+}
+.framer-X4rtT[data-stz-native-nav][data-stz-nav-open] .framer-1eh9vfa-container,
+.framer-X4rtT[data-stz-native-nav][data-stz-nav-open] .framer-116ya7h{
+  opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:0s;
+}
+.framer-X4rtT[data-stz-native-nav] .framer-gt18vs{cursor:pointer}
+.framer-X4rtT[data-stz-native-nav] .framer-gt18vs>div{
+  transform-origin:center;transition:top 1.5s cubic-bezier(.22,.8,.24,1),transform 1.5s cubic-bezier(.22,.8,.24,1);
+  transition-timing-function:linear(0,.085,.28,.5,.69,.83,.925,.98,1.008,1.015,1.012,1.007,1.003,1);
+}
+.framer-X4rtT[data-stz-native-nav][data-stz-nav-open] .framer-4c0k9z{top:calc(50% - 1px);transform:rotate(45deg)!important}
+.framer-X4rtT[data-stz-native-nav][data-stz-nav-open] .framer-1k59g45{top:calc(50% - 1px);transform:rotate(-45deg)!important}
+@media(prefers-reduced-motion:reduce){.framer-X4rtT[data-stz-native-nav] *{transition:none!important}}
+"""
+
+def attach_original_mobile_nav(soup, menu_id="stz-fast-menu"):
+    from copy import deepcopy
+    header = soup.select_one('[data-framer-name="Navigation Close - Phone"]')
+    desktop = soup.select_one('[data-framer-name="Navigation - Desktop"] .framer-1eh9vfa-container')
+    if header is None or desktop is None:
+        return
+    toggle = header.select_one('[data-framer-name="Icon"]')
+    nav = header.select_one(".framer-713iee")
+    if toggle is None or nav is None:
+        return
+    menu = deepcopy(desktop)
+    menu["id"] = menu_id
+    menu["aria-label"] = "Mobile navigation"
+    menu["aria-hidden"] = "true"
+    menu["inert"] = ""
+    inner = menu.select_one(".framer-LGcAX")
+    if inner:
+        inner["class"] = [x for x in inner.get("class",[]) if x != "framer-v-4zuz20"] + ["framer-v-3z45sm"]
+        inner["data-framer-name"] = "Nav - Open"
+        inner["style"] = "width:100%;background-color:var(--token-4a707b9d-a31e-4c43-92fb-0b65962a4be7,#fff);box-shadow:0 15px 20px rgba(45,30,133,.1)"
+        inner.attrs.pop("tabindex",None)
+        inner.attrs.pop("data-highlight",None)
+    toggle["role"] = "button"
+    toggle["aria-label"] = "Open navigation"
+    toggle["aria-expanded"] = "false"
+    toggle["aria-controls"] = menu_id
+    header["data-stz-native-nav"] = ""
+    button = nav.select_one(".framer-1amnhpz")
+    if button:
+        button.insert_before(menu)
+    else:
+        nav.append(menu)
+    overlay = soup.new_tag("div", attrs={"class":"framer-116ya7h","data-framer-name":"Overlay","aria-hidden":"true"})
+    header.append(overlay)
+    style = soup.new_tag("style",id="stz-original-nav-style")
+    style.string = NAV_STYLE
+    soup.head.append(style)
