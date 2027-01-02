@@ -1,3 +1,10 @@
+// Remove the native touch highlight without changing keyboard focus or click effects.
+if(!document.getElementById('stz-tap-highlight')){
+  const tapStyle=document.createElement('style');
+  tapStyle.id='stz-tap-highlight';
+  tapStyle.textContent='html,*{-webkit-tap-highlight-color:transparent!important}';
+  document.head.append(tapStyle);
+}
 import { aiProject } from './project-types.mjs';
 
 const sparkle = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m19 2 .7 2.3L22 5l-2.3.7L19 8l-.7-2.3L16 5l2.3-.7L19 2Z" fill="currentColor"/></svg>';
