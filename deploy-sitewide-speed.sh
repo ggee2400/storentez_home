@@ -3,7 +3,7 @@ set -Eeuo pipefail
 umask 022
 cd /opt/storentez/current
 REL=$(pwd -P)
-REV=9dadba7337ff273b56975462550940192fdc5a32
+REV=39eeb58323f5ef9d6c2a208dfaf25a6768b79f6a
 URL="https://raw.githubusercontent.com/ggee2400/storentez_home/$REV"
 STAGE=$(mktemp -d)
 BACKUP="/var/backups/storentez/sitewide-$(date +%Y%m%d-%H%M%S)"
