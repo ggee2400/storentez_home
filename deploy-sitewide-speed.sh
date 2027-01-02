@@ -3,7 +3,7 @@ set -Eeuo pipefail
 umask 022
 cd /opt/storentez/current
 REL=$(pwd -P)
-REV=3ed386e10f20d3dd3f34d80a94f65b04dc3cf348
+REV=c37203e6ebbe7b72dbf705dfe2c0280a9590cbb9
 URL="https://raw.githubusercontent.com/ggee2400/storentez_home/$REV"
 STAGE=$(mktemp -d)
 BACKUP="/var/backups/storentez/sitewide-$(date +%Y%m%d-%H%M%S)"
@@ -70,8 +70,12 @@ grep -q "data-stz-loop" "$STAGE/home.html"
 grep -q "/_assets/showcase/site-motion.mjs" "$STAGE/home.html"
 grep -q "stz-integration-vein-style" "$STAGE/home.html"
 grep -q "stz-vein-pulse" "$STAGE/home.html"
-grep -q "journal-cover" "$STAGE/live-ai.mjs"
-grep -q "journal-leaf" "$STAGE/live-ai.mjs"
+grep -q "liquidTiles(open)" "$STAGE/live-ai.mjs"
+grep -q "liquid-tile" "$STAGE/live-ai.mjs"
+if grep -q "journal-cover" "$STAGE/live-ai.mjs"; then echo "Old journal effect remains"; exit 1; fi
+curl -fsS --max-time 20 https://storentez.com/_assets/showcase/fast-home.mjs -o "$STAGE/live-faq.mjs"
+grep -q "stz-original-accordion-motion" "$STAGE/live-faq.mjs"
+grep -q "duration:600,bounce:.2" "$STAGE/live-faq.mjs"
 grep -q "launcher-robot" "$STAGE/live-ai.mjs"
 grep -q "launcher chatBtn" "$STAGE/live-ai.mjs"
 grep -q "linear-gradient(147deg,#FFE53B,#FF2525,#FFE53B)" "$STAGE/live-ai.mjs"
@@ -113,5 +117,5 @@ grep -q "voice-card" "$STAGE/live-ai.mjs"
 if grep -q '<p class="sharing">Project chats are saved on this browser' "$STAGE/live-ai.mjs"; then echo "Old chat notice still visible"; exit 1; fi
 grep -q "grid-template-columns:repeat(2,minmax(0,1fr))" "$STAGE/live-ai.mjs"
 grep -q "<h2>What are you looking to build?</h2>" "$STAGE/live-ai.mjs"
-echo "STORENTEZ_ORIGINAL_MOTION_AND_3D_JOURNAL_UPDATED"
+echo "STORENTEZ_ACCORDION_AND_LIQUID_CHAT_UPDATED"
 echo "Backup: $BACKUP"
