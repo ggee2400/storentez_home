@@ -3,7 +3,7 @@ set -Eeuo pipefail
 umask 022
 cd /opt/storentez/current
 REL=$(pwd -P)
-REV=9fe1e3ef4ec9968233e45502d8e01b92ddb29907
+REV=99cf8fad517b79c2315791be41705801c066dff9
 URL="https://raw.githubusercontent.com/ggee2400/storentez_home/$REV"
 STAGE=$(mktemp -d)
 BACKUP="/var/backups/storentez/sitewide-$(date +%Y%m%d-%H%M%S)"
@@ -106,5 +106,7 @@ grep -q "<storentez-countries" "$STAGE/home.html"
 grep -q "container-ia-chat" "$STAGE/live-ai.mjs"
 grep -q "voice-card" "$STAGE/live-ai.mjs"
 if grep -q '<p class="sharing">Project chats are saved on this browser' "$STAGE/live-ai.mjs"; then echo "Old chat notice still visible"; exit 1; fi
-echo "STORENTEZ_CHAT_COMPOSER_AND_HOME_UPDATED"
+grep -q "grid-template-columns:repeat(2,minmax(0,1fr))" "$STAGE/live-ai.mjs"
+grep -q "<h2>What are you looking to build?</h2>" "$STAGE/live-ai.mjs"
+echo "STORENTEZ_CHAT_WELCOME_UPDATED"
 echo "Backup: $BACKUP"
